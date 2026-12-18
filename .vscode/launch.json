@@ -5,7 +5,7 @@
       "type": "node",
       "request": "launch",
       "name": "Debug Sunny API",
-      "program": "${workspaceFolder}/server/index.js",
+      "program": "${workspaceFolder}/apps/api/index.js",
       "cwd": "${workspaceFolder}",
       "skipFiles": ["<node_internals>/**"]
     }

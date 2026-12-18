@@ -1,19 +1,16 @@
 {
   "name": "sunny-sport-club",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
-  "type": "module",
-  "description": "Sunny Sport Club - shop, stadium booking, football community, teams and AI helper",
-  "main": "server/index.js",
+  "description": "Sunny Sport Club · Stadium 9v9 — React + Tailwind CSS + NestJS + PostgreSQL",
   "scripts": {
-    "start": "node --env-file-if-exists=.env.local server/index.js",
-    "dev": "node --watch --env-file-if-exists=.env.local server/index.js",
-    "test": "node --env-file-if-exists=.env.local --test"
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build && npm --prefix apps/api run build",
+    "start": "npm --prefix apps/api run start",
+    "test": "npm --prefix apps/api run test"
   },
   "engines": {
     "node": ">=22.5"
-  },
-  "dependencies": {
-    "pg": "^8.23.1"
   }
 }

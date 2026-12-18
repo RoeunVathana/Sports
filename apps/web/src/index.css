@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    font-size: 14.5px;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 768px) {
+    html { font-size: 15.5px; }
+  }
+
+  @media (min-width: 1280px) {
+    html { font-size: 16.5px; }
+  }
+
+  html[lang='km'] {
+    font-size: 15px;
+    font-family: 'Noto Sans Khmer', 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.75;
+  }
+
+  @media (min-width: 768px) {
+    html[lang='km'] { font-size: 16px; }
+  }
+
+  @media (min-width: 1280px) {
+    html[lang='km'] { font-size: 17px; }
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: #050914;
+    background-image:
+      radial-gradient(ellipse 1000px 560px at 12% -6%, rgba(16, 185, 129, 0.2), transparent 62%),
+      radial-gradient(ellipse 900px 520px at 88% 0%, rgba(79, 70, 229, 0.22), transparent 62%),
+      radial-gradient(ellipse 650px 420px at 50% 100%, rgba(14, 165, 233, 0.1), transparent 65%),
+      linear-gradient(180deg, #060b17 0%, #091224 48%, #04070f 100%);
+    background-attachment: scroll;
+  }
+
+  @media (min-width: 1024px) {
+    body { background-attachment: fixed; }
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sleek Custom Dark Emerald-Indigo Scrollbars (No Windows arrows) */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.38), rgba(99, 102, 241, 0.38));
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.4);
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #10b981, #6366f1);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox fallback without overriding Chromium ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(16, 185, 129, 0.45) transparent;
+  }
+}

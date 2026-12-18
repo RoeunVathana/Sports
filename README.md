@@ -84,7 +84,7 @@ is missing.
 
 - Use the **EN / ខ្មែរ** button in the header. The choice is saved in the browser.
 - You can also open the app with `?lang=km`, or let it follow the phone's Khmer setting.
-- All interface text lives in `public/js/i18n.js` (English phrase → Khmer translation). Missing entries fall back to English.
+- All interface text lives in `frontend/js/i18n.js` (English phrase → Khmer translation). Missing entries fall back to English.
 - Club content (product names, player names, teams, comments, bios) stays in the language you typed. You can enter Khmer from the admin panel.
 - Sunny AI answers in Khmer when the interface is Khmer.
 - To add a language: extend `SUPPORTED` in `i18n.js`, add a dictionary, and extend the header switcher.
@@ -151,7 +151,7 @@ $env:CURRENCY = "LAK"; npm start
 - **GitHub:** `https://github.com/OukDmsc/Sunnysport` (the app is on branch `sunny-club-app`).
 - **Vercel:** project `sunnysportclub` in team `sunny-sport-club`. `vercel deploy` creates a preview; `vercel deploy --prod` promotes it.
 - **Supabase:** the app uses the "Sunny sport Club" project. The connection string is stored in `.env.local` locally and in the Vercel Preview environment - never committed.
-- `vercel.json` serves `public/` as static files and routes `/api/*` to the Node function in `api/index.js`.
+- `vercel.json` serves `frontend/` as static files and routes `/api/*` to the Node function in `api/index.js`.
 
 For a new environment:
 
@@ -170,7 +170,7 @@ vercel deploy
 sunny-sport-club/
 ├─ api/index.js              # Vercel serverless entry
 ├─ vercel.json               # static + API routing
-├─ server/
+├─ backend/
 │  ├─ index.js               # HTTP server, routing, static files
 │  ├─ db.js                  # pg pool, query helpers, transactions
 │  ├─ schema.js              # PostgreSQL schema
@@ -179,7 +179,7 @@ sunny-sport-club/
 │  ├─ lib.js                 # validation, auth guards, sessions, rate limits
 │  ├─ security.js            # scrypt hashing, tokens
 │  └─ routes/                # auth, shop, stadium, community, admin, ai
-├─ public/
+├─ frontend/
 │  ├─ index.html, manifest.webmanifest, sw.js
 │  ├─ css/styles.css
 │  ├─ icons/
