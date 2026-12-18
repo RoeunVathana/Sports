@@ -17,7 +17,7 @@
   }
 
   @media (min-width: 1280px) {
-    html { font-size: 16.5px; }
+    html { font-size: 16px; }
   }
 
   html[lang='km'] {
@@ -31,28 +31,69 @@
   }
 
   @media (min-width: 1280px) {
-    html[lang='km'] { font-size: 17px; }
+    html[lang='km'] { font-size: 16.5px; }
   }
 
   body {
     min-height: 100dvh;
     overflow-x: clip;
+    color: #f8fafc;
     background-color: #050914;
     background-image:
-      radial-gradient(ellipse 1000px 560px at 12% -6%, rgba(16, 185, 129, 0.2), transparent 62%),
-      radial-gradient(ellipse 900px 520px at 88% 0%, rgba(79, 70, 229, 0.22), transparent 62%),
-      radial-gradient(ellipse 650px 420px at 50% 100%, rgba(14, 165, 233, 0.1), transparent 65%),
-      linear-gradient(180deg, #060b17 0%, #091224 48%, #04070f 100%);
+      radial-gradient(ellipse 1100px 580px at 10% -8%, rgba(16, 185, 129, 0.18), transparent 60%),
+      radial-gradient(ellipse 960px 540px at 92% -4%, rgba(79, 70, 229, 0.2), transparent 60%),
+      radial-gradient(ellipse 700px 440px at 50% 104%, rgba(14, 165, 233, 0.11), transparent 65%),
+      linear-gradient(180deg, #060b17 0%, #081021 50%, #04070f 100%);
     background-attachment: scroll;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   @media (min-width: 1024px) {
     body { background-attachment: fixed; }
   }
+
+  /* Native dropdown options stay sleek dark on Windows Chrome/Edge */
+  select option,
+  select optgroup {
+    background-color: #0b1324;
+    color: #f8fafc;
+  }
+
+  ::selection {
+    background: rgba(16, 185, 129, 0.35);
+    color: #ffffff;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(52, 211, 153, 0.75);
+    outline-offset: 2px;
+  }
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.shadow-glow {
+  box-shadow: 0 8px 28px rgba(16, 185, 129, 0.28), 0 0 0 1px rgba(52, 211, 153, 0.18);
+}
+
+.shadow-card {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-toast {
+  animation: toastIn 0.2s ease-out both;
 }
 
 /* Sleek Custom Dark Emerald-Indigo Scrollbars (No Windows arrows) */
@@ -72,7 +113,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.38), rgba(99, 102, 241, 0.38));
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(99, 102, 241, 0.42));
   border-radius: 9999px;
   border: 1px solid rgba(15, 23, 42, 0.4);
   transition: background 0.2s ease;
@@ -86,7 +127,6 @@
   background: transparent;
 }
 
-/* Firefox fallback without overriding Chromium ::-webkit-scrollbar */
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;

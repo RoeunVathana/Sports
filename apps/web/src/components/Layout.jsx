@@ -1,8 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, X, Send, Sparkles, Home, Calendar, User, Shield, MapPin, Package, Trophy } from 'lucide-react';
+import {
+  ShoppingBag, X, Send, Sparkles, Home, Calendar, Shield, MapPin, Package,
+  Trophy, Users, CheckCircle2, AlertCircle, Info, Clock, Phone
+} from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
+
+function ToastStack({ toasts }) {
+  if (!toasts?.length) return null;
+  return (
+    <div className="fixed top-20 right-4 z-[60] space-y-2 max-w-xs w-full pointer-events-none">
+      {toasts.map((item) => {
+        const isErr = item.tone === 'error';
+        const isOk = item.tone === 'success';
+        const Icon = isErr ? AlertCircle : isOk ? CheckCircle2 : Info;
+        return (
+          <div
+            key={item.id}
+            className={`animate-toast pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold border backdrop-blur-xl shadow-2xl ${
+              isErr
+                ? 'bg-red-950/92 border-red-500/50 text-red-100'
+                : isOk
+                  ? 'bg-emerald-950/92 border-emerald-400/50 text-emerald-100'
+                  : 'bg-[#0f192d]/95 border-indigo-400/40 text-slate-100'
+            }`}
+          >
+            <Icon className={`w-4 h-4 shrink-0 ${isErr ? 'text-red-400' : isOk ? 'text-emerald-400' : 'text-sky-400'}`} />
+            <span className="leading-snug">{item.message}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function SunnyAIWidget() {
   const { lang, t } = useApp();
@@ -40,22 +71,22 @@ function SunnyAIWidget() {
     <>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed right-4 bottom-20 md:bottom-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-slate-900 to-emerald-950 border border-emerald-500/40 text-white font-bold text-sm shadow-glow hover:scale-105 transition"
+        className="fixed right-4 bottom-20 md:bottom-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0d192e] via-[#0e2629] to-emerald-950 border border-emerald-400/45 text-white font-extrabold text-sm shadow-glow hover:scale-105 active:scale-95 transition"
       >
         <Sparkles className="w-4 h-4 text-emerald-400" /> {t('Ask Sunny')}
       </button>
 
       {open && (
-        <div className="fixed right-4 bottom-32 md:bottom-20 z-50 w-[min(380px,calc(100vw-2rem))] h-[480px] bg-[#0b1322] border border-slate-700/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-          <div className="px-4 py-3 bg-[#070d18] border-b border-slate-800 flex items-center justify-between">
+        <div className="fixed right-4 bottom-32 md:bottom-20 z-50 w-[min(390px,calc(100vw-2rem))] h-[490px] bg-[#0a1222]/98 backdrop-blur-xl border border-emerald-500/35 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-toast">
+          <div className="px-4 py-3.5 bg-gradient-to-r from-[#081020] to-[#0a1d1f] border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 grid place-items-center">☀</div>
+              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black grid place-items-center shadow">☀</div>
               <div>
-                <div className="font-extrabold text-sm">Sunny AI</div>
-                <div className="text-[11px] text-slate-400">Club helper · instant answers</div>
+                <div className="font-black text-sm text-white">Sunny AI Concierge</div>
+                <div className="text-[11px] text-emerald-300 font-semibold">Instant 9v9 booking &amp; club help</div>
               </div>
             </div>
-            <button onClick={() => setOpen(false)} className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 grid place-items-center">
+            <button onClick={() => setOpen(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -63,10 +94,10 @@ function SunnyAIWidget() {
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-sm whitespace-pre-wrap ${
+                <div className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
-                    : 'bg-[#13213b] text-slate-100 border border-slate-700/60'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold rounded-br-md'
+                    : 'bg-[#121e36] text-slate-100 border border-white/10 rounded-bl-md'
                 }`}>
                   {m.text}
                 </div>
@@ -74,14 +105,14 @@ function SunnyAIWidget() {
             ))}
           </div>
 
-          <form onSubmit={send} className="p-2.5 border-t border-slate-800 flex gap-2">
+          <form onSubmit={send} className="p-3 border-t border-white/10 bg-[#070d19] flex gap-2">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about pitches, shop, teams…"
-              className="flex-1 rounded-full bg-[#0f192d] border border-slate-700 px-3.5 py-2 text-sm outline-none focus:border-emerald-500"
+              className="flex-1 rounded-full bg-[#0f192d] border border-slate-700 px-4 py-2 text-sm outline-none focus:border-emerald-400 text-white"
             />
-            <button type="submit" disabled={busy} className="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 grid place-items-center font-bold">
+            <button type="submit" disabled={busy} className="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 grid place-items-center font-bold shrink-0 transition">
               <Send className="w-4 h-4" />
             </button>
           </form>
@@ -101,66 +132,60 @@ export function Layout({ children }) {
     return (
       <>
         {children}
-        <div className="fixed top-20 right-4 z-50 space-y-2 max-w-xs">
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className={`px-4 py-2.5 rounded-xl text-sm font-bold border shadow-xl ${
-                t.tone === 'error'
-                  ? 'bg-red-950/95 border-red-500/50 text-red-200'
-                  : t.tone === 'success'
-                    ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
-                    : 'bg-[#0f192d]/95 border-slate-700 text-slate-100'
-              }`}
-            >
-              {t.message}
-            </div>
-          ))}
-        </div>
+        <ToastStack toasts={toasts} />
       </>
     );
   }
 
   const navCls = ({ isActive }) =>
-    `px-2.5 lg:px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap transition ${
-      isActive ? 'bg-emerald-500 text-slate-950 font-extrabold shadow-glow' : 'text-slate-400 hover:text-white hover:bg-white/5'
+    `px-3 lg:px-4 py-1.5 rounded-full text-xs lg:text-sm font-bold whitespace-nowrap transition-all ${
+      isActive
+        ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-md shadow-emerald-500/25'
+        : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
     }`;
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
-      <header className="sticky top-0 z-40 bg-[#060b14]/92 backdrop-blur-xl border-b border-slate-800/80">
-        <div className="w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
-          <Link to={inAdmin ? '/admin' : '/'} className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight shrink-0">
-            <img src="/icons/club-logo.png" alt="" className="w-8 h-8 rounded-xl shadow-glow shrink-0" />
-            <span className="whitespace-nowrap">
-              Sunny <span className="text-emerald-400">{inAdmin ? 'Admin' : 'Sport'}</span>
-              {!inAdmin && <span className="hidden xl:inline"> Club</span>}
-            </span>
+      {/* Sleek Glass Header with Pill Navigation */}
+      <header className="sticky top-0 z-40 bg-[#050a14]/88 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_6px_30px_rgba(0,0,0,0.4)]">
+        <div className="w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2.5 font-black text-base sm:text-lg tracking-tight shrink-0 group">
+            <img src="/icons/club-logo.png" alt="Sunny Sport Club" className="w-9 h-9 rounded-xl shadow-glow shrink-0 group-hover:scale-105 transition" />
+            <div className="leading-none">
+              <span className="whitespace-nowrap block">
+                Sunny <span className="text-emerald-400">Sport</span>
+                <span className="hidden xl:inline"> Club</span>
+              </span>
+              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+                Stadium 9v9 · Phnom Penh
+              </span>
+            </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 overflow-x-auto">
-            <>
-              <NavLink to="/" end className={navCls}>{t('Home')}</NavLink>
-              <NavLink to="/stadium" className={navCls}>{t('Stadiums')}</NavLink>
-              <NavLink to="/schedule" className={navCls}>{t('Schedule')}</NavLink>
-              <NavLink to="/tournament" className={navCls}>{t('Tournament')}</NavLink>
-              <NavLink to="/shop" className={navCls}>{t('Shop')}</NavLink>
-              <NavLink to="/community" className={navCls}>{t('Community')}</NavLink>
-            </>
+          {/* Unified Pill Navbar */}
+          <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.09] backdrop-blur-md">
+            <NavLink to="/" end className={navCls}>{t('Home')}</NavLink>
+            <NavLink to="/stadium" className={navCls}>{t('Stadiums')}</NavLink>
+            <NavLink to="/schedule" className={navCls}>{t('Schedule')}</NavLink>
+            <NavLink to="/tournament" className={navCls}>{t('Tournament')}</NavLink>
+            <NavLink to="/shop" className={navCls}>{t('Shop')}</NavLink>
+            <NavLink to="/community" className={navCls}>{t('Community')}</NavLink>
           </nav>
 
+          {/* Right Utility Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={toggleLang}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border border-slate-700 bg-[#0f192d] hover:border-emerald-400 text-slate-100 transition"
+              className="px-3 py-1.5 rounded-full text-xs sm:text-sm font-black border border-white/15 bg-white/[0.05] hover:border-emerald-400/70 hover:text-emerald-300 text-slate-100 transition"
               title="Switch English / Khmer"
             >
               {lang === 'km' ? 'EN' : 'ខ្មែរ'}
             </button>
+
             {isStaff && (
               <Link
                 to="/admin"
-                className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 flex items-center gap-1.5 whitespace-nowrap"
+                className="px-3 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border border-emerald-400/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 flex items-center gap-1.5 whitespace-nowrap transition"
                 title={t('Admin Panel')}
               >
                 <Shield className="w-4 h-4 shrink-0" />
@@ -168,34 +193,35 @@ export function Layout({ children }) {
               </Link>
             )}
 
-            {!inAdmin && (
-              <button
-                onClick={() => navigate(me ? '/cart' : '/login')}
-                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#0f192d] border border-slate-700/80 hover:border-emerald-500 grid place-items-center transition shrink-0"
-                aria-label="Open store cart page"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                {cart?.count > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6b2c] text-white text-[11px] font-black grid place-items-center">
-                    {cart.count}
-                  </span>
-                )}
-              </button>
-            )}
+            <button
+              onClick={() => navigate(me ? '/cart' : '/login')}
+              className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/[0.05] border border-white/15 hover:border-emerald-400 hover:bg-emerald-500/15 grid place-items-center transition shrink-0"
+              aria-label="Open store cart page"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              {cart?.count > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-[#ff6b2c] to-orange-500 text-white text-[10px] font-black grid place-items-center shadow">
+                  {cart.count}
+                </span>
+              )}
+            </button>
 
             {me ? (
-              <Link to="/profile" className="flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-3 rounded-full bg-[#0f192d] border border-slate-700/80 hover:border-emerald-500 text-sm font-bold shrink-0">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black grid place-items-center text-xs">
+              <Link
+                to="/profile"
+                className="flex items-center gap-2 p-1 sm:pl-1 sm:pr-3 rounded-full bg-white/[0.05] border border-white/15 hover:border-emerald-400 text-sm font-bold shrink-0 transition"
+              >
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black grid place-items-center text-xs shadow">
                   {(me.displayName || me.username || 'U')[0].toUpperCase()}
                 </span>
-                <span className="hidden xl:inline max-w-[100px] truncate">{me.displayName}</span>
+                <span className="hidden xl:inline max-w-[100px] truncate text-xs font-extrabold">{me.displayName}</span>
               </Link>
             ) : (
               <div className="flex items-center gap-1.5">
-                <Link to="/login" className="px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-slate-300 hover:text-white border border-slate-700 whitespace-nowrap">
+                <Link to="/login" className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-slate-200 hover:text-white border border-white/15 hover:border-white/35 whitespace-nowrap transition">
                   {t('Sign in')}
                 </Link>
-                <Link to="/register" className="hidden sm:inline-block px-3.5 py-1.5 rounded-full text-sm font-extrabold bg-emerald-500 text-slate-950 whitespace-nowrap">
+                <Link to="/register" className="hidden sm:inline-block px-4 py-1.5 rounded-full text-sm font-black bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950 whitespace-nowrap shadow-glow transition">
                   {t('Join')}
                 </Link>
               </div>
@@ -204,43 +230,76 @@ export function Layout({ children }) {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">{children}</main>
+      <main className="flex-1 w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+        {children}
+      </main>
 
-      <footer className="border-t border-slate-800/80 bg-[#04070e] py-7 sm:py-8 px-3 sm:px-5 lg:px-6 mb-16 md:mb-0">
-        <div className="w-full max-w-[1800px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-400 text-center sm:text-left">
-          <div className="flex items-center gap-2.5">
-            <img src="/icons/club-logo.png" alt="" className="w-7 h-7 rounded-lg" />
-            <span className="font-bold text-slate-200">Sunny Sport Club · Stadium 9v9</span>
+      {/* Modern Multi-Column Club Footer */}
+      <footer className="border-t border-white/[0.08] bg-gradient-to-b from-[#050914] to-[#03060c] pt-10 pb-8 px-3 sm:px-5 lg:px-6 mb-16 md:mb-0">
+        <div className="w-full max-w-[1800px] mx-auto space-y-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className="space-y-3 lg:col-span-2">
+              <div className="flex items-center gap-2.5">
+                <img src="/icons/club-logo.png" alt="" className="w-9 h-9 rounded-xl shadow-glow" />
+                <div>
+                  <div className="font-black text-base text-white">Sunny Sport Club · Stadium 9v9</div>
+                  <div className="text-xs text-emerald-400 font-bold">Phnom Penh Premier Football Arena</div>
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+                Book FIFA-grade 9v9 &amp; 11v11 pitches under stadium floodlights, explore our 2D/3D/360° arena, organize teams &amp; tournaments, and order matchday gear directly to your field.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="text-xs font-black uppercase tracking-widest text-slate-300">Explore</div>
+              <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-400">
+                <Link to="/stadium" className="hover:text-emerald-300 transition">9v9 Stadiums</Link>
+                <Link to="/schedule" className="hover:text-emerald-300 transition">Match Schedule</Link>
+                <Link to="/tournament" className="hover:text-emerald-300 transition">Tournaments</Link>
+                <Link to="/shop" className="hover:text-emerald-300 transition">Sports Shop</Link>
+                <Link to="/community" className="hover:text-emerald-300 transition">Match Finder</Link>
+                <Link to="/profile" className="hover:text-emerald-300 transition">My Account</Link>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="text-xs font-black uppercase tracking-widest text-slate-300">Stadium Info</div>
+              <div className="space-y-1.5 text-xs text-slate-400">
+                <div className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Street 271, Sen Sok, Phnom Penh</div>
+                <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Daily 08:00 AM – 10:00 PM</div>
+                <div className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> +855 16 212 268</div>
+              </div>
+            </div>
           </div>
-          <div>React + Tailwind CSS · NestJS · PostgreSQL</div>
+
+          <div className="pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>© {new Date().getFullYear()} Sunny Sport Club · Stadium 9v9. All rights reserved.</div>
+            <div className="flex items-center gap-3">
+              <span>KHR &amp; USD Supported</span>
+              <span>·</span>
+              <span>Asia/Phnom_Penh</span>
+            </div>
+          </div>
         </div>
       </footer>
 
       {/* Mobile 5-Tab Bottom Navigation (iPhone Safe-Area Ready) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#060b14]/95 backdrop-blur-xl border-t border-slate-800/90 grid grid-cols-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 shadow-2xl">
-        {(inAdmin
-          ? [
-              ['/admin', 'Overview', Home],
-              ['/admin/bookings', 'Bookings', Calendar],
-              ['/admin/orders', 'Orders', Package],
-              ['/admin/products', 'Shop', ShoppingBag],
-              ['/', 'User Site', MapPin]
-            ]
-          : [
-              ['/', 'Home', Home],
-              ['/stadium', 'Stadiums', MapPin],
-              ['/schedule', 'Schedule', Calendar],
-              ['/tournament', 'Tournament', Trophy],
-              ['/shop', 'Shop', ShoppingBag]
-            ]
-        ).map(([to, label, Icon]) => (
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#060b14]/95 backdrop-blur-2xl border-t border-white/10 grid grid-cols-5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 shadow-2xl">
+        {[
+          ['/', 'Home', Home],
+          ['/stadium', 'Stadiums', MapPin],
+          ['/tournament', 'Cup', Trophy],
+          ['/shop', 'Shop', ShoppingBag],
+          ['/community', 'Community', Users]
+        ].map(([to, label, Icon]) => (
           <NavLink
             key={to}
             to={to}
-            end={to === '/' || to === '/admin'}
+            end={to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-bold transition ${
-                isActive ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400'
+              `flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl text-[10px] font-extrabold transition ${
+                isActive ? 'text-emerald-400 bg-emerald-500/12' : 'text-slate-400 hover:text-slate-200'
               }`
             }
           >
@@ -250,25 +309,8 @@ export function Layout({ children }) {
         ))}
       </nav>
 
-      {/* Toasts */}
-      <div className="fixed top-20 right-4 z-50 space-y-2 max-w-xs">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`px-4 py-2.5 rounded-xl text-sm font-bold border shadow-xl ${
-              t.tone === 'error'
-                ? 'bg-red-950/95 border-red-500/50 text-red-200'
-                : t.tone === 'success'
-                  ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
-                  : 'bg-[#0f192d]/95 border-slate-700 text-slate-100'
-            }`}
-          >
-            {t.message}
-          </div>
-        ))}
-      </div>
-
-      {!inAdmin && <SunnyAIWidget />}
+      <ToastStack toasts={toasts} />
+      <SunnyAIWidget />
     </div>
   );
 }
