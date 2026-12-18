@@ -80,9 +80,6 @@ export function DashboardPage() {
     e.target.value = '';
   };
 
-  const khqrPayload = `KHQR|SUNNY SPORT CLUB|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
-  const khqrSrc = customKhqr || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
-
   // Live Digital Register Clock
   useEffect(() => {
     const id = setInterval(() => setClock(new Date()), 1000);
@@ -204,6 +201,9 @@ export function DashboardPage() {
   const discountCents = Math.round(rawSubtotal * (discountPct / 100));
   const grandTotal = Math.max(0, rawSubtotal - discountCents);
   const totalQtyCount = ticketItems.reduce((sum, i) => sum + i.qty, 0) + (selectedSlot ? 1 : 0);
+
+  const khqrPayload = `KHQR|SUNNY SPORT CLUB|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
+  const khqrSrc = customKhqr || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
 
   const tenderedCents = Math.round((Number(cashTendered) || 0) * 100);
   const changeDue = payMethod === 'Cash' && tenderedCents >= grandTotal && grandTotal > 0 ? tenderedCents - grandTotal : 0;
