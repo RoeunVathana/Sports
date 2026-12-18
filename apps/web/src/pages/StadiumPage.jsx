@@ -205,12 +205,12 @@ export function StadiumPage() {
           <div className="flex items-start justify-between flex-wrap gap-3">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-3xl font-black">{venue.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black">{venue.name}</h1>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">★ {venue.rating}</span>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">{venue.timezone}</span>
               </div>
-              <p className="text-sm text-slate-400 flex items-center gap-1.5 mt-1">
-                <MapPin className="w-4 h-4 text-emerald-400" /> {venue.address} · {venue.phone}
+              <p className="text-xs sm:text-sm text-slate-400 flex items-center gap-1.5 mt-1 break-words">
+                <MapPin className="w-4 h-4 text-emerald-400 shrink-0" /> {venue.address} · {venue.phone}
               </p>
             </div>
             <Link to="/schedule" className="px-4 py-2 rounded-full bg-white/5 border border-slate-700 text-sm font-bold">
@@ -305,7 +305,7 @@ export function StadiumPage() {
               ))}
             </div>
 
-            <div className={`grid gap-2.5 pt-2 ${slotStep > 1 ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+            <div className={`grid gap-2.5 pt-2 ${slotStep > 1 ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
               {slots.map((s) => {
                 const isSel = selectedSlot?.hour === s.hour;
                 const step = s.slotHours || slotStep;
@@ -377,8 +377,8 @@ export function StadiumPage() {
 
           {selectedSlot ? (
             <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between"><span className="text-slate-400">Date</span><strong>{fmtDate(`${date}T00:00:00`)}</strong></div>
-              <div className="flex justify-between"><span className="text-slate-400">Kickoff + Buffer</span><strong>{hourLabel(selectedSlot.hour)} – {hourLabel(selectedSlot.hour + hours)} (+15m)</strong></div>
+              <div className="flex justify-between gap-2 flex-wrap"><span className="text-slate-400">Date</span><strong>{fmtDate(`${date}T00:00:00`)}</strong></div>
+              <div className="flex justify-between gap-2 flex-wrap"><span className="text-slate-400">Kickoff + Buffer</span><strong>{hourLabel(selectedSlot.hour)} – {hourLabel(selectedSlot.hour + hours)} (+15m)</strong></div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-400">Duration</span>
                 <select value={hours} disabled={Boolean(activeHold)} onChange={(e) => setHours(Number(e.target.value))} className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-1 text-sm font-bold">

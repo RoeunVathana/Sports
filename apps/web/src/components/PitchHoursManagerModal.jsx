@@ -306,7 +306,7 @@ export function PitchHoursManagerModal({ pitch, onClose, onSaved }) {
             />
           </div>
 
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {next7Days.map((d) => {
               const active = d.iso === date;
               return (

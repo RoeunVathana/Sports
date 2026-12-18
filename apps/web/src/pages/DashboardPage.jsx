@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, Trash2, Printer, CreditCard, Banknote, QrCode, Receipt, X,
   CheckCircle2, Clock, PauseCircle, PlayCircle, Percent, Calculator,
-  User, Phone, Plus, Minus, ShoppingBag, Store, Truck, Footprints, Delete
+  User, Phone, Plus, Minus, ShoppingBag, Store, Truck, Footprints, Delete,
+  Maximize2, Upload
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api, money, hourLabel, isoDate, fmtDate } from '../lib/api.js';
@@ -58,6 +59,29 @@ export function DashboardPage() {
   // Popups
   const [receiptModal, setReceiptModal] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [khqrZoomOpen, setKhqrZoomOpen] = useState(false);
+  const [customKhqr, setCustomKhqr] = useState(() => {
+    try { return localStorage.getItem('sunny_pos_khqr_img') || ''; } catch { return ''; }
+  });
+  const [qrImgErr, setQrImgErr] = useState(false);
+
+  const handleUploadKhqr = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setCustomKhqr(dataUrl);
+      setQrImgErr(false);
+      try { localStorage.setItem('sunny_pos_khqr_img', dataUrl); } catch { /* ignore */ }
+      addToast('Custom ABA / Bakong KHQR saved!', 'success');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const khqrPayload = `KHQR|SUNNY SPORT CLUB|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
+  const khqrSrc = customKhqr || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
 
   // Live Digital Register Clock
   useEffect(() => {
@@ -328,15 +352,15 @@ export function DashboardPage() {
           </div>
 
           {/* Shift KPI Pills + Register Controls */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs">
               <div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Today Sales</div>
+                <div className="text-[9px] text-slate-400 font-bold uppercase">Today Sales</div>
                 <div className="font-black text-emerald-400 tabular">{money(todayRevenueCents)}</div>
               </div>
               <div className="w-px h-6 bg-white/10" />
               <div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase">Tickets</div>
+                <div className="text-[9px] text-slate-400 font-bold uppercase">Tickets</div>
                 <div className="font-black text-white tabular">{todayOrders.length}</div>
               </div>
             </div>
@@ -370,10 +394,10 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Main Split POS Terminal: Left Touch Catalog (8 cols) + Right Cash Register (4 cols) */}
-        <div className="grid xl:grid-cols-12 gap-4 items-start">
+        {/* Main Split POS Terminal: Left Touch Catalog + Right Cash Register (iPad Landscape & MacBook Side-by-Side) */}
+        <div className="grid lg:grid-cols-12 gap-4 items-start">
           {/* LEFT: TOUCH CATALOG */}
-          <div className="xl:col-span-8 space-y-3.5">
+          <div className="lg:col-span-7 xl:col-span-8 space-y-3.5">
             {/* Fast Barcode/Search + Category Filter Strip */}
             <div className="p-3 rounded-2xl bg-[#0d1527] border border-slate-800 space-y-2.5">
               <div className="flex items-center gap-2">
@@ -453,7 +477,7 @@ export function DashboardPage() {
                 {slots.filter((s) => s.available).length === 0 ? (
                   <p className="text-xs text-slate-500 py-2">No open slots left for {fmtDate(`${slotDate}T00:00:00`)}.</p>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
                     {slots.filter((s) => s.available).slice(0, activeCat === 'Pitches' ? 15 : 5).map((s) => {
                       const active = selectedSlot?.hour === s.hour;
                       return (
@@ -570,7 +594,7 @@ export function DashboardPage() {
           </div>
 
           {/* RIGHT: REAL POS CASH REGISTER & CHECKOUT CONSOLE */}
-          <aside className="xl:col-span-4 rounded-3xl bg-[#0b1324] border border-slate-700/80 overflow-hidden xl:sticky xl:top-20 shadow-2xl flex flex-col">
+          <aside className="lg:col-span-5 xl:col-span-4 rounded-3xl bg-[#0b1324] border border-slate-700/80 overflow-hidden lg:sticky lg:top-20 shadow-2xl flex flex-col">
             {/* Ticket Top Bar */}
             <div className="p-4 bg-[#0f1a30] border-b border-slate-800 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -881,17 +905,85 @@ export function DashboardPage() {
                 </div>
               )}
 
-              {/* KHQR Counter Display Card */}
+              {/* Large Authentic ABA / Bakong KHQR Counter Display Card */}
               {payMethod === 'KHQR' && grandTotal > 0 && (
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-[#0e1c36] to-[#081224] border border-sky-400/40 flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-xl bg-white p-1.5 grid place-items-center shrink-0 shadow">
-                    <QrCode className="w-12 h-12 text-slate-950" />
+                <div className="rounded-2xl overflow-hidden bg-white text-slate-950 shadow-2xl border-2 border-[#E1232E]/80">
+                  {/* Official KHQR Crimson Header */}
+                  <div className="bg-[#E1232E] px-4 py-2.5 flex items-center justify-between text-white">
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-base tracking-wider">KHQR</span>
+                      <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">ABA · BAKONG</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setKhqrZoomOpen(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-extrabold transition"
+                      title="Expand Fullscreen for Customer Scan"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" /> Fullscreen
+                    </button>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-sky-300">ABA / BAKONG KHQR</div>
-                    <div className="text-base font-black text-white tabular">{money(grandTotal)}</div>
-                    <div className="text-[11px] font-bold text-emerald-300 tabular">{fmtKhr(grandTotal)}</div>
-                    <div className="text-[10px] text-slate-400">Sunny Sport Club · Confirm after scan</div>
+
+                  {/* Merchant + Big Amount */}
+                  <div className="px-4 pt-3 pb-2 border-b border-dashed border-slate-300 flex items-baseline justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club</div>
+                      <div className="text-2xl font-black text-slate-950 tabular leading-tight">{money(grandTotal)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-black text-[#E1232E] tabular">{fmtKhr(grandTotal)}</div>
+                      <div className="text-[10px] font-bold text-slate-500">Scan to Pay</div>
+                    </div>
+                  </div>
+
+                  {/* Large Scannable QR Stage */}
+                  <div className="p-4 flex flex-col items-center gap-3 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setKhqrZoomOpen(true)}
+                      className="relative group p-2 rounded-2xl border-2 border-slate-200 hover:border-[#E1232E] bg-white shadow-inner transition cursor-zoom-in"
+                      title="Click to enlarge QR fullscreen"
+                    >
+                      {!qrImgErr ? (
+                        <img
+                          src={khqrSrc}
+                          alt="KHQR Payment Code"
+                          onError={() => setQrImgErr(true)}
+                          className="w-44 h-44 sm:w-52 sm:h-52 object-contain rounded-xl"
+                        />
+                      ) : (
+                        <div className="w-44 h-44 sm:w-52 sm:h-52 grid place-items-center bg-slate-50 rounded-xl">
+                          <QrCode className="w-36 h-36 text-slate-950" />
+                        </div>
+                      )}
+                      {!customKhqr && (
+                        <span className="absolute inset-0 m-auto w-9 h-9 rounded-full bg-[#E1232E] text-white border-2 border-white font-black text-xs grid place-items-center shadow-lg pointer-events-none">
+                          $
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="w-full flex items-center justify-between gap-2 text-[11px]">
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold cursor-pointer transition">
+                        <Upload className="w-3.5 h-3.5 text-[#E1232E]" /> {customKhqr ? 'Change My KHQR' : 'Upload My KHQR'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadKhqr} className="hidden" />
+                      </label>
+                      {customKhqr ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomKhqr('');
+                            setQrImgErr(false);
+                            try { localStorage.removeItem('sunny_pos_khqr_img'); } catch { /* ignore */ }
+                          }}
+                          className="text-red-600 hover:underline font-bold"
+                        >
+                          Reset Auto QR
+                        </button>
+                      ) : (
+                        <span className="text-slate-500 font-semibold">Tap QR to enlarge</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -915,6 +1007,87 @@ export function DashboardPage() {
             </div>
           </aside>
         </div>
+
+        {/* Fullscreen Customer KHQR Scan Standee Modal */}
+        {khqrZoomOpen && (
+          <div
+            className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md grid place-items-center p-4"
+            onClick={() => setKhqrZoomOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl overflow-hidden bg-white text-slate-950 shadow-2xl border-4 border-[#E1232E]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-[#E1232E] px-6 py-4 flex items-center justify-between text-white">
+                <div>
+                  <div className="font-black text-2xl tracking-wider leading-none">KHQR</div>
+                  <div className="text-xs font-bold opacity-90 mt-1">ABA · BAKONG · ALL CAMBODIA BANKS</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setKhqrZoomOpen(false)}
+                  className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="px-6 py-4 border-b-2 border-dashed border-slate-200 flex items-end justify-between">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club · Stadium 9v9</div>
+                  <div className="text-4xl font-black text-slate-950 tabular leading-none mt-1">{money(grandTotal)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-black text-[#E1232E] tabular">{fmtKhr(grandTotal)}</div>
+                  <div className="text-xs font-bold text-slate-500">{customerName}</div>
+                </div>
+              </div>
+
+              <div className="p-6 flex flex-col items-center gap-4 bg-white">
+                <div className="relative p-3 rounded-3xl border-2 border-slate-200 bg-white shadow-lg">
+                  {!qrImgErr ? (
+                    <img
+                      src={khqrSrc}
+                      alt="Fullscreen KHQR Payment Code"
+                      onError={() => setQrImgErr(true)}
+                      className="w-60 h-60 sm:w-72 sm:h-72 max-w-full object-contain rounded-2xl"
+                    />
+                  ) : (
+                    <div className="w-60 h-60 sm:w-72 sm:h-72 grid place-items-center bg-slate-50 rounded-2xl">
+                      <QrCode className="w-48 h-48 sm:w-56 sm:h-56 text-slate-950" />
+                    </div>
+                  )}
+                  {!customKhqr && (
+                    <span className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-[#E1232E] text-white border-4 border-white font-black text-lg grid place-items-center shadow-xl pointer-events-none">
+                      $
+                    </span>
+                  )}
+                </div>
+
+                <div className="w-full grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setKhqrZoomOpen(false)}
+                    className="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-sm transition"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setKhqrZoomOpen(false);
+                      await handleCharge();
+                    }}
+                    className="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition"
+                  >
+                    ✓ Paid · Complete Sale
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Thermal Paper POS Receipt Popup */}
         {receiptModal && (

@@ -65,7 +65,7 @@ export function ProfilePage() {
 
         <div className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3">
           <h2 className="text-lg font-extrabold">Membership Tiers</h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(config.membershipTiers || []).map((tier) => (
               <div key={tier.id} className={`p-3.5 rounded-xl border ${me.membership?.id === tier.id ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/70'}`}>
                 <div className="font-bold text-sm">{tier.name}</div>

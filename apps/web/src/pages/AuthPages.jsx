@@ -77,8 +77,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-6 items-stretch my-6">
-      <div className="p-7 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-5">
+    <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-5 sm:gap-6 items-stretch my-4 sm:my-6">
+      <div className="p-5 sm:p-7 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-5">
         <div>
           <span className="text-emerald-400 font-extrabold text-sm">☀ Sunny Sport Club</span>
           <h1 className="text-3xl font-black mt-1">{t('Welcome back')}</h1>
@@ -101,7 +101,7 @@ export function LoginPage() {
         </p>
       </div>
 
-      <aside className="p-8 rounded-3xl bg-gradient-to-br from-[#0b192c] via-[#07111e] to-[#051b14] border border-emerald-500/30 flex flex-col justify-center space-y-4">
+      <aside className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#0b192c] via-[#07111e] to-[#051b14] border border-emerald-500/30 flex flex-col justify-center space-y-4">
         <div className="text-4xl">🏟️</div>
         <h2 className="text-2xl font-black">One club. Every side of the game.</h2>
         <ul className="space-y-2 text-sm text-slate-300">
@@ -152,7 +152,7 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto p-7 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-5 my-6">
+    <div className="max-w-md mx-auto p-5 sm:p-7 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-5 my-4 sm:my-6">
       <div>
         <h1 className="text-3xl font-black">{t('Join the club')}</h1>
         <p className="text-base text-slate-400">{t('Create your free Stadium 9v9 account.')}</p>
@@ -161,7 +161,7 @@ export function RegisterPage() {
       <form onSubmit={submit} className="space-y-3">
         <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username (e.g. sunnyfan)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
         <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Display name (optional)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-        <input required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone (+856...)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <input required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone (+855...)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
         <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 8 chars)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
         {error && <p className="text-xs font-bold text-red-400">{error}</p>}
         <button disabled={busy} type="submit" className="w-full py-3 rounded-full bg-emerald-500 text-slate-950 font-extrabold shadow-glow">

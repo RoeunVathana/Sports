@@ -64,7 +64,7 @@ export function HomePage() {
   return (
     <div className="space-y-12">
       {/* Cinematic Stadium 9v9 Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/35 bg-[#060b14] min-h-[460px] lg:min-h-[580px] grid lg:grid-cols-12 gap-6 lg:gap-8 items-center p-5 sm:p-8 lg:p-12 shadow-2xl">
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-500/35 bg-[#060b14] min-h-[440px] lg:min-h-[560px] grid lg:grid-cols-12 gap-5 lg:gap-8 items-center p-4 sm:p-7 lg:p-11 shadow-2xl">
         {heroCoverUrl && (
           <img
             src={heroCoverUrl}
@@ -199,7 +199,7 @@ export function HomePage() {
             <h3 className="font-extrabold text-xl">{pitches[0]?.name || 'Sunny Stadium 9v9'}</h3>
             <p className="text-sm text-slate-400">{t('Open floodlight slots ready today:')}</p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {liveSlots.map((s) => (
               <Link
                 key={s.hour}

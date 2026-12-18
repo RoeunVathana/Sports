@@ -138,7 +138,7 @@ export function Layout({ children }) {
   }
 
   const navCls = ({ isActive }) =>
-    `px-3 lg:px-4 py-1.5 rounded-full text-xs lg:text-sm font-bold whitespace-nowrap transition-all ${
+    `px-2.5 lg:px-4 py-1.5 rounded-full text-xs lg:text-sm font-bold whitespace-nowrap transition-all shrink-0 ${
       isActive
         ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-md shadow-emerald-500/25'
         : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
@@ -156,14 +156,14 @@ export function Layout({ children }) {
                 Sunny <span className="text-emerald-400">Sport</span>
                 <span className="hidden xl:inline"> Club</span>
               </span>
-              <span className="hidden sm:block text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+              <span className="hidden xl:block text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
                 Stadium 9v9 · Phnom Penh
               </span>
             </div>
           </Link>
 
           {/* Unified Pill Navbar */}
-          <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.09] backdrop-blur-md">
+          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.09] backdrop-blur-md min-w-0 overflow-x-auto max-w-full">
             <NavLink to="/" end className={navCls}>{t('Home')}</NavLink>
             <NavLink to="/stadium" className={navCls}>{t('Stadiums')}</NavLink>
             <NavLink to="/schedule" className={navCls}>{t('Schedule')}</NavLink>

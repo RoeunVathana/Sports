@@ -83,7 +83,7 @@ export function CommunityPage() {
       </div>
 
       {/* Community Mode Tabs: Match Finder Feed · Live Club Chat · Teams & 3D Players */}
-      <div className="flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[#0b1325] border border-slate-800 w-fit">
+      <div className="flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[#0b1325] border border-slate-800 w-full sm:w-fit">
         {[
           ['feed', 'Match Finder Feed', Flame],
           ['chat', 'Live Match Chat', MessageCircle],

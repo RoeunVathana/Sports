@@ -924,7 +924,7 @@ export function AdminPage() {
                   <option value="PRIVATE_EVENT">Private Event</option>
                 </select>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input name="date" type="date" defaultValue={data.date} className="rounded-xl bg-[#131b2e] border border-slate-700 px-2.5 py-2 text-xs" />
                 <input name="startHour" type="number" min="8" max="20" defaultValue="14" className="rounded-xl bg-[#131b2e] border border-slate-700 px-2.5 py-2 text-xs" />
                 <input name="endHour" type="number" min="9" max="21" defaultValue="16" className="rounded-xl bg-[#131b2e] border border-slate-700 px-2.5 py-2 text-xs" />
@@ -1884,7 +1884,7 @@ export function AdminPage() {
             {modal.type === 'product' && (
               <div className="space-y-3 text-sm">
                 <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Product name" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2" />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Category" className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
                   <input required type="number" step="0.01" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Price $" className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
                   <input required type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="Stock" className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
@@ -2097,7 +2097,7 @@ export function AdminPage() {
                   {form.code}
                 </div>
                 <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Discount title" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 font-bold" />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 font-bold">
                     <option value="PERCENT">Percent (%)</option>
                     <option value="FIXED">Fixed ($)</option>
@@ -2184,7 +2184,7 @@ export function AdminPage() {
                   placeholder={modal.item ? 'New Password (leave blank to keep current)' : 'Password (min 8 characters)'}
                   className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2"
                 />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="text-[11px] text-slate-400 font-bold">Role</label>
                     <select disabled={modal.item?.id === me.id} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 font-bold">
@@ -2364,7 +2364,7 @@ export function AdminPage() {
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <select value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} className="rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 font-bold">
                     {['LW', 'RW', 'ST', 'Forward', 'CM', 'CAM', 'CDM', 'Midfielder', 'CB', 'LB', 'RB', 'Defender', 'GK'].map((pos) => (
                       <option key={pos} value={pos}>{pos}</option>
@@ -2416,7 +2416,7 @@ export function AdminPage() {
                   <input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City (e.g. Phnom Penh)" className="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2" />
                 </div>
                 <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Full street address" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2" />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+855…" className="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
                   <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-2 font-bold">
                     {['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'CLOSED'].map((s) => <option key={s} value={s}>{s}</option>)}

@@ -171,7 +171,7 @@ function LogoPickerButton({ value, onChange, clubTeams = [], label = 'Select Log
               <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                 Quick Crest Icons
               </div>
-              <div className="grid grid-cols-8 gap-1.5">
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                 {CREST_ICONS.map((icon) => (
                   <button
                     key={icon}
