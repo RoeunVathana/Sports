@@ -673,7 +673,7 @@ export function AdminPage() {
 
               <section className="p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-[#0e1629] to-[#090f1d] border border-white/10 shadow-card space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-black text-base text-white">Recent Activity</h3>
+                  <h3 className="font-black text-base text-white">{t('Recent Activity')}</h3>
                   <Link to="/admin/audit" className="text-xs font-extrabold text-indigo-300 hover:underline">Audit Logs →</Link>
                 </div>
                 <div className="space-y-2.5">
@@ -816,7 +816,7 @@ export function AdminPage() {
             className="p-5 rounded-3xl bg-[#0d1322] border border-amber-400/30 space-y-3"
           >
             <div>
-              <h2 className="font-black text-xl">🏷️ Create Booking Discount / Promo Code</h2>
+              <h2 className="font-black text-xl">🏷️ {t('Create Booking Discount / Promo Code')}</h2>
               <p className="text-xs text-slate-400">Customers also automatically get 5% off 2-hour bookings, 10% off 3+ hour bookings, plus their member tier discount.</p>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
@@ -914,7 +914,7 @@ export function AdminPage() {
               }}
               className="p-5 rounded-3xl bg-[#0d1322] border border-emerald-500/30 space-y-3"
             >
-              <h2 className="font-extrabold text-lg">📲 Staff QR Check-In</h2>
+              <h2 className="font-extrabold text-lg">📲 {t('Staff QR Check-In')}</h2>
               <input name="code" required placeholder="Booking QR Code (e.g. S9V9-XXXXXX)" className="w-full rounded-xl bg-[#131b2e] border border-slate-700 px-3 py-2 text-sm font-mono" />
               <div className="grid grid-cols-2 gap-2">
                 <input name="balance" type="number" step="0.01" min="0" placeholder="Balance collected ($)" className="rounded-xl bg-[#131b2e] border border-slate-700 px-3 py-2 text-sm" />
@@ -939,7 +939,7 @@ export function AdminPage() {
               }}
               className="p-5 rounded-3xl bg-[#0d1322] border border-orange-500/30 space-y-3"
             >
-              <h2 className="font-extrabold text-lg">🚧 Create Maintenance / Weather Block</h2>
+              <h2 className="font-extrabold text-lg">🚧 {t('Create Maintenance / Weather Block')}</h2>
               <div className="grid grid-cols-2 gap-2">
                 <select name="pitchId" className="rounded-xl bg-[#131b2e] border border-slate-700 px-3 py-2 text-sm">
                   {(data.pitches || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -1032,7 +1032,7 @@ export function AdminPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h2 className="font-black text-xl">Venue Governance <span className="text-emerald-400">({data.venues?.length || 0})</span></h2>
+              <h2 className="font-black text-xl">{t('Venue Governance')} <span className="text-emerald-400">({data.venues?.length || 0})</span></h2>
               <p className="text-xs text-slate-400">Create, edit, approve, suspend, or remove stadium venues across Cambodia.</p>
             </div>
             {isAdmin && (
@@ -1118,7 +1118,7 @@ export function AdminPage() {
       ) : tab === 'disputes' ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="font-black text-xl">Disputes & Support Cases <span className="text-emerald-400">({data.disputes?.length || 0})</span></h2>
+            <h2 className="font-black text-xl">{t('Disputes & Support Cases')} <span className="text-emerald-400">({data.disputes?.length || 0})</span></h2>
             <button onClick={() => openEditor('dispute')} className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
               <Plus className="w-4 h-4" /> New Dispute Case
             </button>
@@ -1167,7 +1167,7 @@ export function AdminPage() {
         <div className="space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div>
-              <h2 className="font-black text-xl">Maker-Checker Approvals <span className="text-emerald-400">({data.approvals?.length || 0})</span></h2>
+              <h2 className="font-black text-xl">{t('Maker-Checker Approvals')} <span className="text-emerald-400">({data.approvals?.length || 0})</span></h2>
               <p className="text-xs text-slate-400">A maker cannot approve their own high-risk request.</p>
             </div>
             <button onClick={async () => {
@@ -1264,7 +1264,7 @@ export function AdminPage() {
         </div>
       ) : tab === 'audit' && isAdmin ? (
         <div className="space-y-4">
-          <h2 className="font-black text-xl">Immutable Audit Logs <span className="text-emerald-400">({data.logs?.length || 0})</span></h2>
+          <h2 className="font-black text-xl">{t('Immutable Audit Logs')} <span className="text-emerald-400">({data.logs?.length || 0})</span></h2>
           <PaginatedSection items={data.logs || []} initialPageSize={9} resetKey="audit">
             {(pageLogs) => (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1292,7 +1292,7 @@ export function AdminPage() {
       ) : tab === 'products' ? (
         <div className="space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
-            <h2 className="font-black text-xl">Shop Products <span className="text-emerald-400">({data.products?.length || 0})</span></h2>
+            <h2 className="font-black text-xl">{t('Shop Products')} <span className="text-emerald-400">({data.products?.length || 0})</span></h2>
             <button onClick={() => openEditor('product')} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
               <Plus className="w-4 h-4" /> Add Product
             </button>
@@ -1447,7 +1447,7 @@ export function AdminPage() {
       ) : tab === 'bookings' ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="font-black text-xl">All Bookings <span className="text-emerald-400">({data.bookings?.length || 0})</span></h2>
+            <h2 className="font-black text-xl">{t('All Bookings')} <span className="text-emerald-400">({data.bookings?.length || 0})</span></h2>
             <button onClick={() => openEditor('booking')} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
               <Plus className="w-4 h-4" /> New Booking
             </button>
@@ -1521,7 +1521,7 @@ export function AdminPage() {
       ) : tab === 'orders' ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="font-black text-xl">Shop Orders <span className="text-emerald-400">({data.orders?.length || 0})</span></h2>
+            <h2 className="font-black text-xl">{t('Shop Orders')} <span className="text-emerald-400">({data.orders?.length || 0})</span></h2>
             <button onClick={() => openEditor('order')} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
               <Plus className="w-4 h-4" /> New Order
             </button>
@@ -1597,7 +1597,7 @@ export function AdminPage() {
         <div className="space-y-5">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div>
-              <h2 className="font-black text-2xl">3D Player Cards & Squad Roster <span className="text-emerald-400">({data.players?.length || 0})</span></h2>
+              <h2 className="font-black text-2xl">{t('3D Player Cards & Squad Roster')} <span className="text-emerald-400">({data.players?.length || 0})</span></h2>
               <p className="text-xs text-slate-400">Hover or tilt any holographic 3D player card · Linked directly to club teams in PostgreSQL.</p>
             </div>
             <button onClick={() => openEditor('player')} className="px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-glow"><Plus className="w-4 h-4" /> Add Player</button>
@@ -1661,7 +1661,7 @@ export function AdminPage() {
         <div className="space-y-5">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <div>
-              <h2 className="font-black text-2xl">Football Teams <span className="text-emerald-400">({data.teams?.length || 0})</span></h2>
+              <h2 className="font-black text-2xl">{t('Football Teams')} <span className="text-emerald-400">({data.teams?.length || 0})</span></h2>
               <p className="text-xs text-slate-400">Manage registered clubs, crests, and linked 3D player rosters.</p>
             </div>
             <button onClick={() => openEditor('team')} className="px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-glow">
@@ -1802,7 +1802,7 @@ export function AdminPage() {
         </div>
       ) : tab === 'team-requests' ? (
         <div className="space-y-4">
-          <h2 className="font-black text-xl">Team Requests <span className="text-emerald-400">({data.requests?.length || 0})</span></h2>
+          <h2 className="font-black text-xl">{t('Team Requests')} <span className="text-emerald-400">({data.requests?.length || 0})</span></h2>
           <PaginatedSection items={data.requests || []} initialPageSize={6} resetKey="team-requests">
             {(pageReqs) => (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1828,7 +1828,7 @@ export function AdminPage() {
       ) : tab === 'users' && isAdmin ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <h2 className="font-black text-xl">Users & Roles <span className="text-emerald-400">({data.users?.length || 0})</span></h2>
+            <h2 className="font-black text-xl">{t('Users & Roles')} <span className="text-emerald-400">({data.users?.length || 0})</span></h2>
             <button onClick={() => openEditor('user')} className="px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow">
               <Plus className="w-4 h-4" /> Add User
             </button>

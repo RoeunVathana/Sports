@@ -338,10 +338,10 @@ export function StadiumPage() {
           <div className="p-5 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-extrabold text-lg">Add Water, Drinks & Match Gear</h2>
-                <p className="text-xs text-slate-400">Delivered directly to your 9v9 pitch or ready at reception.</p>
+                <h2 className="font-extrabold text-lg">{t('Add Water, Drinks & Match Gear')}</h2>
+                <p className="text-xs text-slate-400">{t('Delivered directly to your 9v9 pitch or ready at reception.')}</p>
               </div>
-              <Link to="/shop" className="text-xs font-bold text-emerald-400 hover:underline">Full shop →</Link>
+              <Link to="/shop" className="text-xs font-bold text-emerald-400 hover:underline">{t('Full shop →')}</Link>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               {products.map((p) => (
@@ -512,7 +512,7 @@ export function StadiumPage() {
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm grid place-items-center p-4" onClick={() => setConfirmation(null)}>
           <div className="w-full max-w-md rounded-3xl bg-[#0d172a] border border-emerald-500/50 p-7 text-center space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <CheckCircle2 className="w-14 h-14 text-emerald-400 mx-auto" />
-            <h2 className="text-2xl font-black">Booking Confirmed!</h2>
+            <h2 className="text-2xl font-black">{t('Booking Confirmed!')}</h2>
             <div className="p-4 rounded-2xl bg-white text-slate-950 inline-flex flex-col items-center gap-2 mx-auto">
               <QrCode className="w-28 h-28" />
               <div className="font-mono font-black text-base tracking-widest">{confirmation.booking.booking_code}</div>

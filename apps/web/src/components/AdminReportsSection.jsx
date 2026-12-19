@@ -6,7 +6,7 @@ import { printReceipt, printReport, downloadCsv } from '../lib/print.js';
 import { PaginatedSection } from './Pagination.jsx';
 
 export function AdminReportsSection() {
-  const { me, addToast } = useApp();
+  const { me, addToast, t } = useApp();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [report, setReport] = useState(null);
@@ -88,10 +88,10 @@ export function AdminReportsSection() {
   }));
 
   const kpiList = report ? [
-    { label: 'Total Gross Revenue', value: money(report.kpis.totalRevenueCents), sub: `${Math.round((report.kpis.totalRevenueCents / 100) * 4100).toLocaleString()} ៛` },
-    { label: 'Pitch Bookings Revenue', value: money(report.kpis.bookingRevenueCents), sub: `${report.kpis.totalBookings} bookings` },
-    { label: 'Sports Shop Revenue', value: money(report.kpis.shopRevenueCents), sub: `${report.kpis.totalOrders} orders` },
-    { label: 'Net Venue Payout (90%)', value: money(report.kpis.netVenuePayoutCents), sub: `Discounts: ${money(report.kpis.totalDiscountsCents)}` }
+    { label: t('Total Gross Revenue'), value: money(report.kpis.totalRevenueCents), sub: `${Math.round((report.kpis.totalRevenueCents / 100) * 4100).toLocaleString()} ៛` },
+    { label: t('Pitch Bookings Revenue'), value: money(report.kpis.bookingRevenueCents), sub: `${report.kpis.totalBookings} ${t('Bookings')}` },
+    { label: t('Sports Shop Revenue'), value: money(report.kpis.shopRevenueCents), sub: `${report.kpis.totalOrders} ${t('Shop Orders')}` },
+    { label: t('Net Venue Payout (90%)'), value: money(report.kpis.netVenuePayoutCents), sub: `${t('Discounts')}: ${money(report.kpis.totalDiscountsCents)}` }
   ] : [];
 
   const handlePrintFullReport = () => {
@@ -116,11 +116,11 @@ export function AdminReportsSection() {
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              <TrendingUp className="w-3.5 h-3.5" /> Printable Reports & Receipts
+              <TrendingUp className="w-3.5 h-3.5" /> {t('Printable Reports & Receipts')}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">Admin Reports & Print Center</h1>
+            <h1 className="text-2xl sm:text-3xl font-black mt-2">{t('Admin Reports & Print Center')}</h1>
             <p className="text-xs sm:text-sm text-slate-400">
-              Filter by date, print A4 executive PDF reports, export Khmer-safe Excel CSVs, or reprint any customer receipt.
+              {t('Filter by date, print A4 executive PDF reports, export Khmer-safe Excel CSVs, or reprint any customer receipt.')}
             </p>
           </div>
 
@@ -130,21 +130,21 @@ export function AdminReportsSection() {
               onClick={handlePrintFullReport}
               className="px-4 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-110 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-glow transition"
             >
-              <Printer className="w-4 h-4" /> Print Executive Report (PDF)
+              <Printer className="w-4 h-4" /> {t('Print Executive Report (PDF)')}
             </button>
             <button
               type="button"
               onClick={() => downloadCsv(`sunny-bookings-${isoDate()}.csv`, bookingCols, bookingRows)}
               className="px-4 py-2.5 rounded-full bg-indigo-600/25 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/40 font-extrabold text-xs flex items-center gap-1.5 transition"
             >
-              <Download className="w-4 h-4" /> Bookings CSV
+              <Download className="w-4 h-4" /> {t('Bookings CSV')}
             </button>
             <button
               type="button"
               onClick={() => downloadCsv(`sunny-orders-${isoDate()}.csv`, orderCols, orderRows)}
               className="px-4 py-2.5 rounded-full bg-amber-500/15 hover:bg-amber-400 text-amber-200 hover:text-slate-950 border border-amber-500/40 font-extrabold text-xs flex items-center gap-1.5 transition"
             >
-              <Download className="w-4 h-4" /> Orders CSV
+              <Download className="w-4 h-4" /> {t('Orders CSV')}
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ export function AdminReportsSection() {
         {/* Date Filter Bar */}
         <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-800/90">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {[['all', 'All Time'], ['today', 'Today'], ['7d', 'Last 7 Days'], ['month', 'This Month']].map(([id, lbl]) => (
+            {[['all', t('All Time')], ['today', t('Today')], ['7d', t('Last 7 Days')], ['month', t('This Month')]].map(([id, lbl]) => (
               <button
                 key={id}
                 type="button"
@@ -170,9 +170,9 @@ export function AdminReportsSection() {
           >
             <Calendar className="w-4 h-4 text-emerald-400" />
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs" />
-            <span className="text-slate-500">to</span>
+            <span className="text-slate-500">{t('to')}</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs" />
-            <button type="submit" className="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black">Apply</button>
+            <button type="submit" className="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black">{t('Apply')}</button>
           </form>
         </div>
       </div>
@@ -199,9 +199,9 @@ export function AdminReportsSection() {
             <div className="p-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-2">
                 {[
-                  ['bookings', `Bookings (${report.bookings.length})`],
-                  ['orders', `Shop Orders (${report.orders.length})`],
-                  ['ledger', `Ledger (${report.ledger.length})`]
+                  ['bookings', `${t('Bookings')} (${report.bookings.length})`],
+                  ['orders', `${t('Shop Orders')} (${report.orders.length})`],
+                  ['ledger', `${t('Ledger')} (${report.ledger.length})`]
                 ].map(([id, lbl]) => (
                   <button
                     key={id}

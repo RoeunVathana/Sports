@@ -142,7 +142,7 @@ export function CartPage() {
     return (
       <div className="max-w-lg mx-auto p-10 rounded-3xl bg-[#0d1629] border border-slate-800 text-center space-y-4 my-10">
         <div className="text-5xl">🛍️</div>
-        <h1 className="text-2xl font-black">Store Cart</h1>
+        <h1 className="text-2xl font-black">{t('Store Cart')}</h1>
         <p className="text-slate-400 text-sm">Sign in to manage your store items and complete checkout.</p>
         <Link to="/login" className="inline-block px-6 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">
           {t('Sign in')}
@@ -245,7 +245,7 @@ export function CartPage() {
             onSubmit={checkout}
             className="lg:col-span-5 xl:col-span-4 p-6 rounded-3xl bg-[#0d1629] border border-emerald-500/35 shadow-2xl space-y-4 lg:sticky lg:top-20"
           >
-            <h2 className="text-xl font-black">Store Checkout</h2>
+            <h2 className="text-xl font-black">{t('Store Checkout')}</h2>
 
             {/* Fulfillment Mode Toggle */}
             <div className="grid grid-cols-2 gap-2">
@@ -339,7 +339,7 @@ export function CartPage() {
       {recommended.length > 0 && (
         <section className="space-y-3 pt-4 border-t border-slate-800/80">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">Add More From Store</h2>
+            <h2 className="text-lg font-extrabold">{t('Add More From Store')}</h2>
             <Link to="/shop" className="text-xs font-bold text-emerald-400 hover:underline">View full store →</Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -384,7 +384,7 @@ export function OrdersPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-3xl font-black">My Store Orders</h1>
+        <h1 className="text-3xl font-black">{t('My Store Orders')}</h1>
         <Link to="/shop" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs">Back to Store</Link>
       </div>
       {!orders.length ? <p className="text-slate-400">No orders yet.</p> : (
