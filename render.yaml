@@ -3,7 +3,7 @@ services:
     name: sunny-sport-club
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm --prefix apps/web install --include=dev && npm --prefix apps/api install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
