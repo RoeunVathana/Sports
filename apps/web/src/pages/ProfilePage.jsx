@@ -1,23 +1,71 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircle2, Phone, Shield, UserPlus, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
+import { ImagePicker, MediaThumb } from '../components/ImagePicker.jsx';
+import { CreateTeamModal, AddPlayerModal } from '../components/TeamPlayerManagerModal.jsx';
 
 export function ProfilePage() {
-  const { me, setMe, config, logout, isStaff, addToast } = useApp();
+  const { me, setMe, config, logout, isStaff, addToast, t } = useApp();
   const navigate = useNavigate();
+
   const [displayName, setDisplayName] = useState(me?.displayName || '');
   const [bio, setBio] = useState(me?.bio || '');
   const [favoriteClub, setFavoriteClub] = useState(me?.favoriteClub || '');
+  const [avatar, setAvatar] = useState(me?.avatar || '');
+  const [telegram, setTelegram] = useState(me?.telegram || '');
+  const [facebook, setFacebook] = useState(me?.facebook || '');
+  const [saving, setSaving] = useState(false);
+
+  // Phone OTP verification state
+  const [phone, setPhone] = useState(me?.phone || '');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [devCode, setDevCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+
+  // My Teams & Players
+  const [myTeams, setMyTeams] = useState([]);
+  const [allTeams, setAllTeams] = useState([]);
+  const [players, setPlayers] = useState([]);
+  const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [addPlayerTeamId, setAddPlayerTeamId] = useState(null);
+
+  useEffect(() => {
+    if (!me) return;
+    setDisplayName(me.displayName || '');
+    setBio(me.bio || '');
+    setFavoriteClub(me.favoriteClub || '');
+    setAvatar(me.avatar || '');
+    setTelegram(me.telegram || '');
+    setFacebook(me.facebook || '');
+    setPhone(me.phone || '');
+  }, [me]);
+
+  const loadSquads = async () => {
+    if (!me) return;
+    const [tRes, pRes] = await Promise.all([
+      api('/api/teams').catch(() => ({ teams: [], myTeams: [] })),
+      api('/api/players').catch(() => ({ players: [] }))
+    ]);
+    setAllTeams(tRes.teams || []);
+    setMyTeams(tRes.myTeams || []);
+    setPlayers(pRes.players || []);
+  };
+
+  useEffect(() => {
+    loadSquads();
+  }, [me]);
 
   if (!me) {
     return (
       <div className="max-w-md mx-auto p-8 rounded-3xl bg-[#0f192d] border border-slate-800 text-center space-y-4">
         <div className="text-4xl">🔐</div>
-        <h2 className="text-xl font-black">Sign in to manage your profile</h2>
+        <h2 className="text-xl font-black">{t('Sign in to manage your profile')}</h2>
         <div className="flex gap-3 justify-center">
-          <Link to="/login" className="px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">Sign in</Link>
-          <Link to="/register" className="px-5 py-2.5 rounded-full bg-slate-800 font-bold text-sm">Create account</Link>
+          <Link to="/login" className="px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">{t('Sign in')}</Link>
+          <Link to="/register" className="px-5 py-2.5 rounded-full bg-slate-800 font-bold text-sm">{t('Create account')}</Link>
         </div>
       </div>
     );
@@ -25,57 +73,240 @@ export function ProfilePage() {
 
   const save = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
-      const res = await api('/api/me', { method: 'PATCH', body: { displayName, bio, favoriteClub } });
+      const res = await api('/api/me', {
+        method: 'PATCH',
+        body: { displayName, bio, favoriteClub, avatar, telegram, facebook }
+      });
       setMe(res.user);
-      addToast('Profile saved', 'success');
-    } catch (err) { addToast(err.message, 'error'); }
+      addToast(t('Profile saved'), 'success');
+    } catch (err) {
+      addToast(err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sendOtp = async () => {
+    const raw = phone.trim();
+    const formatted = raw.startsWith('+') ? raw : `+${raw}`;
+    setOtpBusy(true);
+    try {
+      const res = await api('/api/auth/phone/request', { method: 'POST', body: { phone: formatted } });
+      setPhone(formatted);
+      setOtpSent(true);
+      setDevCode(res.devCode || '');
+      addToast(res.message || 'OTP sent!', 'success');
+    } catch (err) {
+      addToast(err.message, 'error');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const verifyOtp = async (e) => {
+    e.preventDefault();
+    const raw = phone.trim();
+    const formatted = raw.startsWith('+') ? raw : `+${raw}`;
+    setOtpBusy(true);
+    try {
+      const res = await api('/api/auth/phone/verify', { method: 'POST', body: { phone: formatted, code: otpCode } });
+      setMe(res.user);
+      setOtpSent(false);
+      setOtpCode('');
+      setDevCode('');
+      addToast(t('Phone verified!'), 'success');
+    } catch (err) {
+      addToast(err.message, 'error');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const manageableTeams = isStaff
+    ? allTeams
+    : allTeams.filter((tm) => myTeams.some((m) => Number(m.id) === Number(tm.id) && ['leader', 'coach'].includes(m.role)));
+
+  const removePlayer = async (player) => {
+    try {
+      await api(`/api/players/${player.id}`, { method: 'DELETE' });
+      addToast(`${player.name} removed.`, 'info');
+      await loadSquads();
+    } catch (err) {
+      addToast(err.message, 'error');
+    }
   };
 
   return (
     <div className="space-y-6">
+      {/* Header Card */}
       <div className="p-6 rounded-3xl bg-[#0f192d] border border-slate-800 flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center">
-            {(me.displayName || me.username)[0].toUpperCase()}
-          </div>
+          {me.avatar ? (
+            <img src={me.avatar} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-emerald-400/60" />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center">
+              {(me.displayName || me.username)[0].toUpperCase()}
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl font-black">{me.displayName}</h1>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300">{me.role}</span>
+              {me.phoneVerifiedAt && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t('Phone Verified')}
+                </span>
+              )}
               {me.membership && <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">{me.membership.name} · {me.membership.discountPercent}% off</span>}
             </div>
-            <p className="text-sm text-slate-400">@{me.username}{me.email ? ` · ${me.email}` : ''}</p>
+            <p className="text-sm text-slate-400">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          {isStaff && <Link to="/admin" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">Open Admin Panel</Link>}
-          <button onClick={async () => { await logout(); navigate('/'); }} className="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-sm font-bold">Sign out</button>
+          {isStaff && <Link to="/admin" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">{t('Open Admin Panel')}</Link>}
+          <button onClick={async () => { await logout(); navigate('/'); }} className="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-sm font-bold">{t('Sign out')}</button>
         </div>
       </div>
 
+      {/* Edit Profile & Phone OTP Verification */}
       <div className="grid md:grid-cols-2 gap-6">
         <form onSubmit={save} className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-4">
-          <h2 className="text-lg font-extrabold">Edit Profile</h2>
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Display name" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder="Favorite football club" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Short bio" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          <button type="submit" className="px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">Save Profile</button>
+          <h2 className="text-lg font-extrabold">{t('Edit Profile')}</h2>
+          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite football club')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          <div className="grid grid-cols-2 gap-3">
+            <input value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="Telegram @username" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+            <input value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="Facebook name/link" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          </div>
+          <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t('Short bio')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          <ImagePicker label={t('Profile Photo')} value={avatar} onChange={setAvatar} fallback="🧑" aspect="1:1" />
+          <button disabled={saving} type="submit" className="px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">
+            {saving ? t('Saving…') : t('Save Profile')}
+          </button>
         </form>
 
-        <div className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3">
-          <h2 className="text-lg font-extrabold">Membership Tiers</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(config.membershipTiers || []).map((tier) => (
-              <div key={tier.id} className={`p-3.5 rounded-xl border ${me.membership?.id === tier.id ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/70'}`}>
-                <div className="font-bold text-sm">{tier.name}</div>
-                <div className="text-xl font-black text-emerald-400">{tier.discountPercent}%</div>
-                <div className="text-[11px] text-slate-400">{tier.memberType}</div>
+        <div className="space-y-6">
+          {/* Phone & Send OTP Card */}
+          <form onSubmit={verifyOtp} className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-sky-400" />
+                <h2 className="text-lg font-extrabold">{t('Phone & OTP Verification')}</h2>
               </div>
-            ))}
+              {me.phoneVerifiedAt && (
+                <span className="text-xs font-bold text-emerald-400 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t('Verified')}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-400">{t('Enter your phone number in international format (e.g. +85512345678) and click Send OTP.')}</p>
+            <div className="flex gap-2">
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+              <button type="button" disabled={otpBusy || !phone.trim()} onClick={sendOtp} className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
+                {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
+              </button>
+            </div>
+            {devCode && (
+              <div className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
+                {t('Test OTP Code')}: <span className="font-mono text-sm text-white">{devCode}</span>
+              </div>
+            )}
+            {(otpSent || otpCode) && (
+              <div className="flex gap-2">
+                <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className="flex-1 rounded-xl bg-slate-900 border border-emerald-500/50 px-3.5 py-2.5 text-sm font-mono tracking-widest" />
+                <button disabled={otpBusy} type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap">
+                  {t('Verify OTP')}
+                </button>
+              </div>
+            )}
+          </form>
+
+          {/* Membership Tiers */}
+          <div className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3">
+            <h2 className="text-lg font-extrabold">{t('Membership Tiers')}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(config.membershipTiers || []).map((tier) => (
+                <div key={tier.id} className={`p-3.5 rounded-xl border ${me.membership?.id === tier.id ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/70'}`}>
+                  <div className="font-bold text-sm">{tier.name}</div>
+                  <div className="text-xl font-black text-emerald-400">{tier.discountPercent}%</div>
+                  <div className="text-[11px] text-slate-400">{tier.memberType}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* My Teams & Players Management */}
+      <div className="p-6 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 className="text-xl font-black flex items-center gap-2">
+              <Shield className="w-5 h-5 text-emerald-400" /> {t('My Teams & Players')}
+            </h2>
+            <p className="text-xs text-slate-400">{t('Create your own team and add players to your squad.')}</p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <button type="button" onClick={() => setCreateTeamOpen(true)} className="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5 shadow-glow">
+              <Plus className="w-4 h-4" /> {t('Create Team')}
+            </button>
+            {manageableTeams.length > 0 && (
+              <button type="button" onClick={() => setAddPlayerTeamId(String(manageableTeams[0].id))} className="px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5">
+                <UserPlus className="w-4 h-4" /> {t('Add Player')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {manageableTeams.length === 0 ? (
+          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-sm text-slate-400">
+            {t('You have not created a team yet. Click "Create Team" to build your squad and add players.')}
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+            {manageableTeams.map((tm) => {
+              const teamPlayers = players.filter((p) => Number(p.teamId) === Number(tm.id));
+              return (
+                <div key={tm.id} className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <MediaThumb value={tm.logo} fallback="⚽" className="w-11 h-11 rounded-xl object-cover shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-black text-base truncate">{tm.name}</div>
+                        <div className="text-xs text-slate-400">{tm.city || 'Phnom Penh'} · {teamPlayers.length} {t('Players')}</div>
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => setAddPlayerTeamId(String(tm.id))} className="px-3 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 transition">
+                      <UserPlus className="w-3.5 h-3.5" /> {t('Add Player')}
+                    </button>
+                  </div>
+                  {teamPlayers.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                      {teamPlayers.map((pl) => (
+                        <div key={pl.id} className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-xl bg-slate-950/60">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono font-bold text-emerald-400">#{pl.number ?? '-'}</span>
+                            <span className="font-bold text-white truncate">{pl.name}</span>
+                            <span className="text-slate-400">{pl.position}</span>
+                          </div>
+                          <button type="button" onClick={() => removePlayer(pl)} className="text-slate-500 hover:text-red-400 p-1" title="Remove">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <CreateTeamModal open={createTeamOpen} onClose={() => setCreateTeamOpen(false)} onSaved={loadSquads} />
+      <AddPlayerModal open={Boolean(addPlayerTeamId)} defaultTeamId={addPlayerTeamId} teams={manageableTeams} onClose={() => setAddPlayerTeamId(null)} onSaved={loadSquads} />
     </div>
   );
 }

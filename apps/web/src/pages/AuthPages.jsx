@@ -55,8 +55,14 @@ function GoogleButton({ onError }) {
 export function LoginPage() {
   const { setMe, refreshCart, addToast, t } = useApp();
   const navigate = useNavigate();
+  const [mode, setMode] = useState('password'); // 'password' | 'otp'
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [devCode, setDevCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -65,7 +71,9 @@ export function LoginPage() {
     setError('');
     setBusy(true);
     try {
-      const data = await api('/api/auth/login', { method: 'POST', body: { emailOrUsername, password } });
+      const data = mode === 'password'
+        ? await api('/api/auth/login', { method: 'POST', body: { emailOrUsername, password } })
+        : await api('/api/auth/otp/verify', { method: 'POST', body: { phone, purpose: 'login', code: otpCode } });
       setMe(data.user);
       await refreshCart(data.user);
       addToast(`Welcome back, ${data.user.displayName}!`, 'success');
@@ -73,6 +81,21 @@ export function LoginPage() {
     } catch (err) {
       setError(err.message);
       setBusy(false);
+    }
+  };
+
+  const sendLoginOtp = async () => {
+    setError('');
+    setOtpBusy(true);
+    try {
+      const res = await api('/api/auth/otp/request', { method: 'POST', body: { phone, purpose: 'login' } });
+      setOtpSent(true);
+      setDevCode(res.devCode || '');
+      addToast(res.message || 'OTP sent!', 'success');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOtpBusy(false);
     }
   };
 
@@ -87,12 +110,48 @@ export function LoginPage() {
 
         <GoogleButton onError={setError} />
 
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+          <button
+            type="button"
+            onClick={() => { setMode('password'); setError(''); }}
+            className={`py-2 rounded-lg text-xs font-extrabold transition ${mode === 'password' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+          >
+            {t('Password')}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode('otp'); setError(''); }}
+            className={`py-2 rounded-lg text-xs font-extrabold transition ${mode === 'otp' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+          >
+            {t('Phone OTP')}
+          </button>
+        </div>
+
         <form onSubmit={submit} className="space-y-3.5">
-          <input required value={emailOrUsername} onChange={(e) => setEmailOrUsername(e.target.value)} placeholder="Email, phone or username (e.g. admin or fan)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
-          <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+          {mode === 'password' ? (
+            <>
+              <input required value={emailOrUsername} onChange={(e) => setEmailOrUsername(e.target.value)} placeholder="Email, phone or username (e.g. admin or fan)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+              <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+            </>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                <button type="button" disabled={otpBusy || !phone.trim()} onClick={sendLoginOtp} className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
+                  {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
+                </button>
+              </div>
+              {devCode && (
+                <div className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
+                  {t('Test OTP Code')}: <span className="font-mono text-sm text-white">{devCode}</span>
+                </div>
+              )}
+              <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm tracking-widest font-mono outline-none focus:border-emerald-500" />
+            </>
+          )}
           {error && <p className="text-xs font-bold text-red-400">{error}</p>}
           <button disabled={busy} type="submit" className="w-full py-3 rounded-full bg-emerald-500 text-slate-950 font-extrabold shadow-glow">
-            {busy ? 'Signing in…' : t('Sign in')}
+            {busy ? t('Signing in…') : mode === 'otp' ? t('Verify OTP & Sign in') : t('Sign in')}
           </button>
         </form>
 
@@ -106,9 +165,9 @@ export function LoginPage() {
         <h2 className="text-2xl font-black">One club. Every side of the game.</h2>
         <ul className="space-y-2 text-sm text-slate-300">
           <li>✓ Book Stadium 9v9 slots in seconds</li>
-          <li>✓ Track match countdowns & schedules</li>
+          <li>✓ Create your profile & verify with OTP</li>
+          <li>✓ Create your own team & add players</li>
           <li>✓ Shop official kits, balls & hydration</li>
-          <li>✓ Dedicated Admin portal for staff & owners</li>
         </ul>
       </aside>
     </div>
@@ -121,30 +180,58 @@ export function RegisterPage() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [identifier, setIdentifier] = useState('');
+  const [favoriteClub, setFavoriteClub] = useState('');
   const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [devCode, setDevCode] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const idTrim = identifier.trim();
+  const isPhone = idTrim.length > 0 && !idTrim.includes('@');
+  const formattedPhone = isPhone ? (idTrim.startsWith('+') ? idTrim : `+${idTrim}`) : '';
+
+  const sendRegisterOtp = async () => {
+    setError('');
+    setOtpBusy(true);
+    try {
+      const res = await api('/api/auth/register/otp/request', {
+        method: 'POST',
+        body: { phone: formattedPhone }
+      });
+      setOtpSent(true);
+      setDevCode(res.devCode || '');
+      addToast(res.message || 'OTP sent!', 'success');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOtpBusy(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
     setBusy(true);
-    const id = identifier.trim();
     try {
       const data = await api('/api/auth/register', {
         method: 'POST',
         body: {
           username,
           displayName,
-          email: id.includes('@') ? id : undefined,
-          phone: id.startsWith('+') ? id : undefined,
+          favoriteClub,
+          email: idTrim.includes('@') ? idTrim : undefined,
+          phone: isPhone ? formattedPhone : undefined,
+          otpCode: isPhone && otpCode.trim() ? otpCode.trim() : undefined,
           password
         }
       });
       setMe(data.user);
       await refreshCart(data.user);
       addToast('Welcome to Sunny Sport Club!', 'success');
-      navigate('/');
+      navigate('/profile');
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -155,17 +242,33 @@ export function RegisterPage() {
     <div className="max-w-md mx-auto p-5 sm:p-7 rounded-3xl bg-[#0f192d] border border-slate-800 space-y-5 my-4 sm:my-6">
       <div>
         <h1 className="text-3xl font-black">{t('Join the club')}</h1>
-        <p className="text-base text-slate-400">{t('Create your free Stadium 9v9 account.')}</p>
+        <p className="text-base text-slate-400">{t('Create your free Stadium 9v9 profile & verify with OTP.')}</p>
       </div>
       <GoogleButton onError={setError} />
       <form onSubmit={submit} className="space-y-3">
-        <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username (e.g. sunnyfan)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-        <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Display name (optional)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-        <input required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone (+855...)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-        <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 8 chars)" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('Username (e.g. sunnyfan)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <div className="flex gap-2">
+          <input required value={identifier} onChange={(e) => { setIdentifier(e.target.value); setOtpSent(false); setDevCode(''); }} placeholder={t('Email or phone (+855...)')} className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          {isPhone && (
+            <button type="button" disabled={otpBusy} onClick={sendRegisterOtp} className="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
+              {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
+            </button>
+          )}
+        </div>
+        {devCode && (
+          <div className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
+            {t('Test OTP Code')}: <span className="font-mono text-sm text-white">{devCode}</span>
+          </div>
+        )}
+        {isPhone && (otpSent || otpCode) && (
+          <input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code (optional)')} maxLength={6} className="w-full rounded-xl bg-slate-900 border border-emerald-500/50 px-3.5 py-2.5 text-sm tracking-widest font-mono" />
+        )}
+        <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite club / team (optional)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Password (min 8 chars)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
         {error && <p className="text-xs font-bold text-red-400">{error}</p>}
         <button disabled={busy} type="submit" className="w-full py-3 rounded-full bg-emerald-500 text-slate-950 font-extrabold shadow-glow">
-          {busy ? 'Creating…' : t('Create account')}
+          {busy ? t('Creating…') : t('Create account')}
         </button>
       </form>
       <p className="text-sm text-slate-400">{t('Already a member?')} <Link to="/login" className="text-emerald-400 font-bold">{t('Sign in')}</Link></p>

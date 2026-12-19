@@ -259,7 +259,37 @@ export const km = {
   'Send': 'ផ្ញើ',
   'Success': 'ជោគជ័យ',
   'Failed': 'បរាជ័យ',
-  'Notice': 'ព័ត៌មាន'
+  'Notice': 'ព័ត៌មាន',
+
+  // Profile, OTP, Create Team & Add Player
+  'Password': 'ពាក្យសម្ងាត់',
+  'Phone OTP': 'លេខកូដ OTP ទូរស័ព្ទ',
+  'Send OTP': 'ផ្ញើលេខកូដ OTP',
+  'Resend OTP': 'ផ្ញើ OTP ម្តងទៀត',
+  'Sending…': 'កំពុងផ្ញើ…',
+  'Verify OTP': 'ផ្ទៀងផ្ទាត់ OTP',
+  'Verify OTP & Sign in': 'ផ្ទៀងផ្ទាត់ OTP និងចូល',
+  'Test OTP Code': 'កូដ OTP សាកល្បង',
+  'Phone & OTP Verification': 'ផ្ទៀងផ្ទាត់លេខទូរស័ព្ទ & OTP',
+  'Phone Verified': 'បានផ្ទៀងផ្ទាត់ទូរស័ព្ទ',
+  'Verified': 'បានផ្ទៀងផ្ទាត់',
+  'Profile Photo': 'រូបភាពប្រវត្តិរូប',
+  'Save Profile': 'រក្សាទុកប្រវត្តិរូប',
+  'Edit Profile': 'កែប្រែប្រវត្តិរូប',
+  'My Teams & Players': 'ក្រុម និងកីឡាកររបស់ខ្ញុំ',
+  'Create Team': 'បង្កើតក្រុម',
+  'Team Name': 'ឈ្មោះក្រុម',
+  'Team Logo': 'ឡូហ្គោក្រុម',
+  'Add Player': 'បន្ថែមកីឡាករ',
+  'Add Player to Team': 'បន្ថែមកីឡាករចូលក្រុម',
+  'Select Team': 'ជ្រើសរើសក្រុម',
+  'Player Name': 'ឈ្មោះកីឡាករ',
+  'Player Photo': 'រូបភាពកីឡាករ',
+  'Position': 'តួនាទី',
+  'Jersey #': 'លេខអាវ',
+  'Rating': 'ពិន្ទុ',
+  'Nationality': 'សញ្ជាតិ',
+  'Cancel': 'បោះបង់'
 };
 
 export function createTranslator(lang) {

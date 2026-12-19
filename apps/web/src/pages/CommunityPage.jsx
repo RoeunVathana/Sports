@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, LogOut, Shield, Flame, MessageCircle } from 'lucide-react';
+import { Users, MapPin, LogOut, Shield, Flame, MessageCircle, Plus, UserPlus } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { MediaThumb } from '../components/ImagePicker.jsx';
 import { PlayerCard3D } from '../components/PlayerCard3D.jsx';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { CommunityFeed, CommunityLiveChat } from '../components/CommunitySocialHub.jsx';
+import { CreateTeamModal, AddPlayerModal } from '../components/TeamPlayerManagerModal.jsx';
 
 const ACCENTS = [
   { glow: 'from-emerald-500/40 via-teal-500/20 to-[#0a1120]', ring: 'border-emerald-400/70 shadow-[0_0_26px_rgba(16,185,129,0.35)]', badge: 'text-emerald-300 border-emerald-400/40' },
@@ -16,13 +17,15 @@ const ACCENTS = [
 ];
 
 export function CommunityPage() {
-  const { me, addToast, heroCoverUrl, t } = useApp();
+  const { me, isStaff, addToast, heroCoverUrl, t } = useApp();
   const navigate = useNavigate();
   const [players, setPlayers] = useState([]);
   const [teams, setTeams] = useState([]);
   const [myTeams, setMyTeams] = useState([]);
   const [selectedTeamId, setSelectedTeamId] = useState('all');
   const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'chat' | 'squads'
+  const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [addPlayerTeamId, setAddPlayerTeamId] = useState(null);
 
   const load = async () => {
     const [pRes, tRes] = await Promise.all([
@@ -66,6 +69,9 @@ export function CommunityPage() {
     : players.filter((p) => String(p.teamId || '') === selectedTeamId);
 
   const activeTeam = teams.find((t) => String(t.id) === selectedTeamId);
+  const manageableTeams = isStaff
+    ? teams
+    : teams.filter((tm) => ['leader', 'coach'].includes(myRoleFor(tm.id)));
 
   return (
     <div className="space-y-8">
@@ -115,15 +121,36 @@ export function CommunityPage() {
               <h2 className="text-xl font-black">
                 {t('Registered Teams')} <span className="text-emerald-400">({teams.length})</span>
               </h2>
-              {selectedTeamId !== 'all' && (
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => setSelectedTeamId('all')}
-                  className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-emerald-500 hover:text-slate-950 text-xs font-extrabold transition"
+                  onClick={() => {
+                    if (!me) { addToast(t('Sign in to create a team.'), 'info'); navigate('/login'); return; }
+                    setCreateTeamOpen(true);
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-glow transition"
                 >
-                  {t('Show All Players')} ({players.length})
+                  <Plus className="w-3.5 h-3.5" /> {t('Create Team')}
                 </button>
-              )}
+                {me && manageableTeams.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAddPlayerTeamId(String(manageableTeams[0].id))}
+                    className="px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" /> {t('Add Player')}
+                  </button>
+                )}
+                {selectedTeamId !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeamId('all')}
+                    className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-emerald-500 hover:text-slate-950 text-xs font-extrabold transition"
+                  >
+                    {t('Show All Players')} ({players.length})
+                  </button>
+                )}
+              </div>
             </div>
 
             <PaginatedSection items={teams} initialPageSize={8}>
@@ -199,12 +226,21 @@ export function CommunityPage() {
                           </div>
                         </div>
 
-                        {/* View-Only Join / Leave Squad Action */}
-                        <div className="p-4 pt-3.5">
+                        {/* Squad Actions */}
+                        <div className="p-4 pt-3.5 flex gap-2">
+                          {(['leader', 'coach'].includes(role) || isStaff) && (
+                            <button
+                              type="button"
+                              onClick={() => setAddPlayerTeamId(String(team.id))}
+                              className="px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/35 transition"
+                            >
+                              <UserPlus className="w-3.5 h-3.5" /> {t('Add Player')}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleJoinLeave(team)}
-                            className={`w-full py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+                            className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                               role
                                 ? 'bg-slate-800 hover:bg-red-600/30 text-slate-300 hover:text-red-200 border border-slate-700'
                                 : 'bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/35'
@@ -254,6 +290,9 @@ export function CommunityPage() {
           </section>
         </>
       )}
+
+      <CreateTeamModal open={createTeamOpen} onClose={() => setCreateTeamOpen(false)} onSaved={load} />
+      <AddPlayerModal open={Boolean(addPlayerTeamId)} defaultTeamId={addPlayerTeamId} teams={manageableTeams} onClose={() => setAddPlayerTeamId(null)} onSaved={load} />
     </div>
   );
 }

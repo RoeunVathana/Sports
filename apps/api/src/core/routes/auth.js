@@ -30,6 +30,15 @@ function profileAvatar(value, current) {
   throw new ApiError(400, 'Choose a profile photo to upload; image URLs are not accepted.');
 }
 
+async function registerOtpRequest(ctx) {
+  rateLimit(`reg-otp:${ctx.ip}`, 6, 60_000);
+  const phone = normalizePhone(ctx.body.phone);
+  const exists = await get('SELECT 1 FROM users WHERE phone = ?', phone);
+  if (exists) throw new ApiError(409, 'This phone number is already registered.');
+  const otp = await requestOtp({ phone, purpose: 'register' });
+  return { phone, ...otp };
+}
+
 async function register(ctx) {
   rateLimit(`register:${ctx.ip}`, 6, 60_000);
   const name = username(ctx.body.username);
@@ -39,12 +48,21 @@ async function register(ctx) {
   const phone = !identifier.includes('@') ? normalizePhone(identifier) : null;
   const pw = password(ctx.body.password);
   const displayName = optionalText(ctx.body.displayName, 'Display name', { max: 50 }) || name;
+  const bio = optionalText(ctx.body.bio, 'Bio', { max: 300 });
+  const favoriteClub = optionalText(ctx.body.favoriteClub, 'Favourite club', { max: 80 });
 
   const exists = await get('SELECT 1 FROM users WHERE username = ? OR email = ? OR phone = ?', name, mail, phone);
   if (exists) throw new ApiError(409, 'That username, email or phone is already registered.');
 
-  const user = await get(`INSERT INTO users (username,email,phone,password_hash,display_name,created_at)
-    VALUES (?,?,?,?,?,?) RETURNING *`, name, mail, phone, hashPassword(pw), displayName, new Date().toISOString());
+  let phoneVerifiedAt = null;
+  if (phone && ctx.body.otpCode !== undefined && String(ctx.body.otpCode).trim() !== '') {
+    await verifyOtp({ phone, purpose: 'register', code: ctx.body.otpCode });
+    phoneVerifiedAt = new Date().toISOString();
+  }
+
+  const user = await get(`INSERT INTO users (username,email,phone,phone_verified_at,password_hash,display_name,bio,favorite_club,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?) RETURNING *`,
+    name, mail, phone, phoneVerifiedAt, hashPassword(pw), displayName, bio, favoriteClub, new Date().toISOString());
   await startSession(ctx.res, user.id);
   ctx.status = 201;
   return { user: selfUser(user) };
@@ -238,6 +256,7 @@ async function clerkAuth(ctx) {
 
 export const authRoutes = [
   route('POST', '/api/auth/register', register),
+  route('POST', '/api/auth/register/otp/request', registerOtpRequest),
   route('POST', '/api/auth/login', login),
   route('POST', '/api/auth/clerk', clerkAuth),
   route('POST', '/api/auth/logout', logout),
