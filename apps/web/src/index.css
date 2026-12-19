@@ -26,6 +26,7 @@
     font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
     line-height: 1.85;
     letter-spacing: 0;
+    font-synthesis-weight: none;
   }
 
   @media (min-width: 768px) {
@@ -36,20 +37,30 @@
     html[lang='km'] { font-size: 17px; }
   }
 
+  html[lang='km'] * {
+    letter-spacing: 0 !important;
+  }
+
+  html[lang='km'] .font-mono {
+    letter-spacing: 0.08em !important;
+  }
+
   html[lang='km'] h1,
   html[lang='km'] h2,
   html[lang='km'] h3,
   html[lang='km'] h4 {
-    line-height: 1.45;
-    letter-spacing: 0;
+    line-height: 1.5;
+    font-weight: 600;
   }
 
   html[lang='km'] button,
   html[lang='km'] input,
   html[lang='km'] select,
-  html[lang='km'] textarea {
+  html[lang='km'] textarea,
+  html[lang='km'] label,
+  html[lang='km'] span,
+  html[lang='km'] a {
     font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
-    line-height: 1.65;
   }
 
   body {
