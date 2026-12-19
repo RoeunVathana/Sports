@@ -1,12 +1,57 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, KeyRound, Shield } from 'lucide-react';
+import { User, Mail, Lock, Shield, Eye, EyeOff, CheckCircle2, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api, startGoogleSignIn, completeGoogleSignIn } from '../lib/api.js';
+import { OtpPinInput } from '../components/OtpPinInput.jsx';
 
-const INPUT_CLS = 'w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition';
-const INPUT_ICON_CLS = 'w-full rounded-2xl bg-[#091224] border border-slate-700/80 pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition';
-const LABEL_CLS = 'block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5';
+const INPUT_CLS = 'w-full rounded-2xl bg-[#070f1e] border border-slate-700/80 px-4 py-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition';
+const INPUT_ICON_CLS = 'w-full rounded-2xl bg-[#070f1e] border border-slate-700/80 pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition';
+const LABEL_CLS = 'block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2';
+
+function PasswordField({ value, onChange, placeholder, minLength, required = true }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Lock className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <input
+        required={required}
+        minLength={minLength}
+        type={show ? 'text' : 'password'}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className={`${INPUT_ICON_CLS} pr-12`}
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? 'Hide password' : 'Show password'}
+        className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition"
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
+
+function DevOtpBanner({ devCode, onFill, t }) {
+  if (!devCode) return null;
+  return (
+    <div className="px-4 py-3 rounded-2xl bg-amber-500/12 border border-amber-400/35 flex items-center justify-between gap-3">
+      <div className="text-xs text-amber-200 font-bold">
+        {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1.5 tracking-wider">{devCode}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => onFill(devCode)}
+        className="px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400 text-amber-200 hover:text-slate-950 text-[11px] font-extrabold transition"
+      >
+        Fill
+      </button>
+    </div>
+  );
+}
 
 function GoogleButton({ onError }) {
   const { config, setMe, refreshCart, addToast, t } = useApp();
@@ -35,12 +80,12 @@ function GoogleButton({ onError }) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <button
         type="button"
         disabled={busy}
         onClick={onClick}
-        className="w-full py-2.5 px-4 rounded-full bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 transition"
+        className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-2.5 shadow-sm transition"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4">
           <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
@@ -50,7 +95,7 @@ function GoogleButton({ onError }) {
         </svg>
         {busy ? t('Signing in with Google…') : t('Continue with Google')}
       </button>
-      <div className="flex items-center gap-3 text-sm text-slate-500">
+      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-slate-500">
         <div className="flex-1 h-px bg-slate-800" /><span>{t('or')}</span><div className="flex-1 h-px bg-slate-800" />
       </div>
     </div>
@@ -105,17 +150,19 @@ export function LoginPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-6 items-stretch my-6 sm:my-10 px-1">
-      <div className="p-6 sm:p-9 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0b1426] border border-slate-800/90 shadow-2xl space-y-6">
-        <div className="space-y-1.5">
-          <span className="text-emerald-400 font-extrabold text-sm">☀ Sunny Sport Club</span>
-          <h1 className="text-3xl font-black">{t('Welcome back')}</h1>
+    <div className="max-w-5xl mx-auto grid lg:grid-cols-12 gap-6 items-stretch my-6 sm:my-10">
+      <div className="lg:col-span-7 p-7 sm:p-10 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0a1222] border border-slate-800/90 shadow-2xl space-y-6">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-extrabold text-[11px] uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5" /> Sunny Sport Club · Stadium 9v9
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{t('Welcome back')}</h1>
           <p className="text-sm sm:text-base text-slate-400">{t('Sign in to your Stadium 9v9 account.')}</p>
         </div>
 
         <GoogleButton onError={setError} />
 
-        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#091224] border border-slate-800">
+        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#070f1e] border border-slate-800">
           <button
             type="button"
             onClick={() => { setMode('password'); setError(''); }}
@@ -144,42 +191,39 @@ export function LoginPage() {
               </div>
               <div>
                 <label className={LABEL_CLS}>{t('Password')}</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className={INPUT_ICON_CLS} />
-                </div>
+                <PasswordField value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
               </div>
             </>
           ) : (
-            <>
+            <div className="space-y-4">
               <div>
                 <label className={LABEL_CLS}>Email or Phone</label>
-                <div className="flex gap-2.5">
+                <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
                     <Mail className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input required value={otpTarget} onChange={(e) => setOtpTarget(e.target.value)} placeholder="Email or +85512345678" className={INPUT_ICON_CLS} />
+                    <input required value={otpTarget} onChange={(e) => setOtpTarget(e.target.value)} placeholder="you@example.com or +85512345678" className={INPUT_ICON_CLS} />
                   </div>
-                  <button type="button" disabled={otpBusy || !otpTarget.trim()} onClick={sendLoginOtp} className="px-4 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50 transition">
+                  <button type="button" disabled={otpBusy || !otpTarget.trim()} onClick={sendLoginOtp} className="px-5 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50 transition">
                     {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
                   </button>
                 </div>
               </div>
-              {devCode && (
-                <div className="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
-                  {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1">{devCode}</span>
+
+              <DevOtpBanner devCode={devCode} onFill={setOtpCode} t={t} />
+
+              <div className="p-4 rounded-2xl bg-[#091326] border border-slate-800/90 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">6-Digit OTP Code</label>
+                  {otpSent && <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Sent</span>}
                 </div>
-              )}
-              <div>
-                <label className={LABEL_CLS}>6-Digit OTP</label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className={`${INPUT_ICON_CLS} tracking-widest font-mono`} />
-                </div>
+                <OtpPinInput value={otpCode} onChange={setOtpCode} />
               </div>
-            </>
+            </div>
           )}
-          {error && <p className="text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5">{error}</p>}
-          <button disabled={busy} type="submit" className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold shadow-glow transition">
+
+          {error && <p className="text-xs font-bold text-red-300 bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3">{error}</p>}
+
+          <button disabled={busy || (mode === 'otp' && otpCode.length < 6)} type="submit" className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-extrabold text-sm shadow-glow transition">
             {busy ? t('Signing in…') : mode === 'otp' ? t('Verify OTP & Sign in') : t('Sign in')}
           </button>
         </form>
@@ -189,14 +233,14 @@ export function LoginPage() {
         </p>
       </div>
 
-      <aside className="p-7 sm:p-9 rounded-3xl bg-gradient-to-br from-[#0b192c] via-[#07111e] to-[#051b14] border border-emerald-500/30 flex flex-col justify-center space-y-5">
-        <div className="text-5xl">🏟️</div>
-        <h2 className="text-2xl font-black">One club. Every side of the game.</h2>
+      <aside className="lg:col-span-5 p-7 sm:p-10 rounded-3xl bg-gradient-to-br from-[#0b192c] via-[#07111e] to-[#051b14] border border-emerald-500/30 flex flex-col justify-center space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 grid place-items-center text-3xl">🏟️</div>
+        <h2 className="text-2xl font-black leading-snug">One club. Every side of the game.</h2>
         <ul className="space-y-3 text-sm text-slate-300">
-          <li>✓ Book Stadium 9v9 slots in seconds</li>
-          <li>✓ Create your profile &amp; verify with Email/Phone OTP</li>
-          <li>✓ Create your own team &amp; add players</li>
-          <li>✓ Shop official kits, balls &amp; hydration</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Book Stadium 9v9 slots in seconds</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Verify account with Email or Phone OTP</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Create your own team &amp; add 3D players</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Shop official kits, balls &amp; hydration</li>
         </ul>
       </aside>
     </div>
@@ -269,80 +313,94 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="max-w-lg mx-auto p-6 sm:p-9 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0b1426] border border-slate-800/90 shadow-2xl space-y-6 my-6 sm:my-10">
-      <div className="space-y-1.5">
-        <span className="text-emerald-400 font-extrabold text-sm">☀ Sunny Sport Club</span>
-        <h1 className="text-3xl font-black">{t('Join the club')}</h1>
-        <p className="text-sm sm:text-base text-slate-400">{t('Create your free Stadium 9v9 profile & verify with OTP.')}</p>
+    <div className="max-w-5xl mx-auto grid lg:grid-cols-12 gap-6 items-stretch my-6 sm:my-10">
+      <div className="lg:col-span-7 p-7 sm:p-10 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0a1222] border border-slate-800/90 shadow-2xl space-y-6">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-extrabold text-[11px] uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5" /> Sunny Sport Club · Profile &amp; OTP
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{t('Join the club')}</h1>
+          <p className="text-sm sm:text-base text-slate-400">{t('Create your free Stadium 9v9 profile & verify with OTP.')}</p>
+        </div>
+
+        <GoogleButton onError={setError} />
+
+        <form onSubmit={submit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={LABEL_CLS}>Username</label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="sunnyfan" className={INPUT_ICON_CLS} />
+              </div>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Display Name</label>
+              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className={INPUT_CLS} />
+            </div>
+          </div>
+
+          <div>
+            <label className={LABEL_CLS}>Email or Phone</label>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input required value={identifier} onChange={(e) => { setIdentifier(e.target.value); setOtpSent(false); setDevCode(''); }} placeholder={t('Email or phone (+855...)')} className={INPUT_ICON_CLS} />
+              </div>
+              {idTrim.length >= 4 && (
+                <button type="button" disabled={otpBusy} onClick={sendRegisterOtp} className="px-5 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50 transition">
+                  {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <DevOtpBanner devCode={devCode} onFill={setOtpCode} t={t} />
+
+          {(otpSent || otpCode) && (
+            <div className="p-4 rounded-2xl bg-[#091326] border border-emerald-500/35 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">6-Digit OTP Verification</label>
+                <span className="text-[11px] text-slate-400">Optional</span>
+              </div>
+              <OtpPinInput value={otpCode} onChange={setOtpCode} />
+            </div>
+          )}
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={LABEL_CLS}>Favorite Club</label>
+              <div className="relative">
+                <Shield className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite club / team (optional)')} className={INPUT_ICON_CLS} />
+              </div>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>{t('Password')}</label>
+              <PasswordField minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Password (min 8 chars)')} />
+            </div>
+          </div>
+
+          {error && <p className="text-xs font-bold text-red-300 bg-red-500/10 border border-red-500/30 rounded-2xl px-4 py-3">{error}</p>}
+
+          <button disabled={busy} type="submit" className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-glow transition">
+            {busy ? t('Creating…') : t('Create account')}
+          </button>
+        </form>
+
+        <p className="text-sm text-slate-400 pt-1">{t('Already a member?')} <Link to="/login" className="text-emerald-400 font-bold hover:underline">{t('Sign in')}</Link></p>
       </div>
-      <GoogleButton onError={setError} />
-      <form onSubmit={submit} className="space-y-4">
-        <div className="grid sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className={LABEL_CLS}>Username</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="sunnyfan" className={INPUT_ICON_CLS} />
-            </div>
-          </div>
-          <div>
-            <label className={LABEL_CLS}>Display Name</label>
-            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className={INPUT_CLS} />
-          </div>
-        </div>
 
-        <div>
-          <label className={LABEL_CLS}>Email or Phone</label>
-          <div className="flex gap-2.5">
-            <div className="relative flex-1">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input required value={identifier} onChange={(e) => { setIdentifier(e.target.value); setOtpSent(false); setDevCode(''); }} placeholder={t('Email or phone (+855...)')} className={INPUT_ICON_CLS} />
-            </div>
-            {idTrim.length >= 4 && (
-              <button type="button" disabled={otpBusy} onClick={sendRegisterOtp} className="px-4 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50 transition">
-                {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {devCode && (
-          <div className="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
-            {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1">{devCode}</span>
-          </div>
-        )}
-        {(otpSent || otpCode) && (
-          <div>
-            <label className={LABEL_CLS}>6-Digit OTP Code</label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-emerald-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code (optional)')} maxLength={6} className={`${INPUT_ICON_CLS} border-emerald-500/50 tracking-widest font-mono`} />
-            </div>
-          </div>
-        )}
-
-        <div>
-          <label className={LABEL_CLS}>Favorite Club</label>
-          <div className="relative">
-            <Shield className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite club / team (optional)')} className={INPUT_ICON_CLS} />
-          </div>
-        </div>
-
-        <div>
-          <label className={LABEL_CLS}>{t('Password')}</label>
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Password (min 8 chars)')} className={INPUT_ICON_CLS} />
-          </div>
-        </div>
-
-        {error && <p className="text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5">{error}</p>}
-        <button disabled={busy} type="submit" className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold shadow-glow transition">
-          {busy ? t('Creating…') : t('Create account')}
-        </button>
-      </form>
-      <p className="text-sm text-slate-400 pt-1">{t('Already a member?')} <Link to="/login" className="text-emerald-400 font-bold hover:underline">{t('Sign in')}</Link></p>
+      <aside className="lg:col-span-5 p-7 sm:p-10 rounded-3xl bg-gradient-to-br from-[#0b192c] via-[#07111e] to-[#051b14] border border-emerald-500/30 flex flex-col justify-center space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 grid place-items-center text-3xl">🛡️</div>
+        <h2 className="text-2xl font-black leading-snug">Build your squad &amp; verify in seconds.</h2>
+        <ul className="space-y-3 text-sm text-slate-300">
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" /> Instant 6-digit OTP via Email or Phone</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" /> Create your own 9v9 football team</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" /> Add players &amp; edit team logos anytime</li>
+          <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" /> Join live match finder &amp; club chat</li>
+        </ul>
+      </aside>
     </div>
   );
 }

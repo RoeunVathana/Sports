@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker, MediaThumb } from '../components/ImagePicker.jsx';
 import { CreateTeamModal, AddPlayerModal } from '../components/TeamPlayerManagerModal.jsx';
+import { OtpPinInput } from '../components/OtpPinInput.jsx';
 
 export function ProfilePage() {
   const { me, setMe, config, logout, isStaff, addToast, t } = useApp();
@@ -268,14 +269,24 @@ export function ProfilePage() {
               </button>
             </div>
             {devCode && (
-              <div className="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
-                {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1">{devCode}</span>
+              <div className="px-4 py-3 rounded-2xl bg-amber-500/12 border border-amber-400/35 flex items-center justify-between gap-3">
+                <div className="text-xs text-amber-200 font-bold">
+                  {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1.5 tracking-wider">{devCode}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOtpCode(devCode)}
+                  className="px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400 text-amber-200 hover:text-slate-950 text-[11px] font-extrabold transition"
+                >
+                  Fill
+                </button>
               </div>
             )}
             {(otpSent || otpCode) && (
-              <div className="flex gap-2.5">
-                <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className="flex-1 rounded-2xl bg-[#091224] border border-emerald-500/50 px-4 py-3 text-sm font-mono tracking-widest text-white outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
-                <button disabled={otpBusy} type="submit" className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
+              <div className="p-4 rounded-2xl bg-[#091326] border border-emerald-500/35 space-y-3">
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">6-Digit OTP Code</label>
+                <OtpPinInput value={otpCode} onChange={setOtpCode} />
+                <button disabled={otpBusy || otpCode.length < 6} type="submit" className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs transition">
                   {t('Verify OTP')}
                 </button>
               </div>
