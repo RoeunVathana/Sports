@@ -1,6 +1,7 @@
 import { createHash, randomInt } from 'node:crypto';
 import { get, run } from './db.js';
 import { ApiError, email as parseEmail, rateLimit } from './lib.js';
+import { getRawAlertSettings, sendEmailMessage } from './alert-settings.js';
 
 const TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
@@ -48,22 +49,14 @@ async function sendSms(phone, message) {
 }
 
 async function sendEmailOtp(toEmail, code) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return false;
-  const from = process.env.OTP_EMAIL_FROM || 'Sunny Sport Club <onboarding@resend.dev>';
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      from,
-      to: [toEmail],
-      subject: `Sunny Sport Club OTP: ${code}`,
-      text: `Your Sunny Sport Club verification code is ${code}. It expires in ${TTL_MINUTES} minutes.`
-    }),
-    signal: AbortSignal.timeout(15_000)
+  const s = await getRawAlertSettings();
+  if (!s.resendApiKey) return false;
+  const out = await sendEmailMessage({
+    to: toEmail,
+    subject: `Sunny Sport Club OTP: ${code}`,
+    text: `Your Sunny Sport Club verification code is ${code}. It expires in ${TTL_MINUTES} minutes.`
   });
-  if (!res.ok) {
-    console.error('[resend]', res.status, (await res.text()).slice(0, 300));
+  if (!out.ok) {
     throw new ApiError(502, 'Could not send the OTP email. Please try again.');
   }
   return true;

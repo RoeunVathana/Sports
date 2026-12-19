@@ -45,6 +45,7 @@ const SIDEBAR_SECTIONS = [
       { to: '/admin/approvals', label: 'Approvals', icon: CheckSquare, adminOnly: true },
       { to: '/admin/ledger', label: 'Ledger', icon: BookOpen, adminOnly: true },
       { to: '/admin/audit', label: 'Audit Logs', icon: FileText, adminOnly: true },
+      { to: '/admin/alerts', label: 'Alert Settings', icon: Bell, adminOnly: true },
       { to: '/admin/users', label: 'Users & Roles', icon: Shield, adminOnly: true }
     ]
   }

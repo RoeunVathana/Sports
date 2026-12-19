@@ -1,9 +1,10 @@
 import { requireRole } from './lib.js';
+import { sendBookingEmailAlert } from './alert-settings.js';
 
 const bookingSubscribers = new Set();
 
 export function broadcastBookingAlert(booking) {
-  if (!booking || !bookingSubscribers.size) return;
+  if (!booking) return;
   const payload = {
     id: booking.id,
     bookingCode: booking.bookingCode || booking.booking_code || `BK-${booking.id}`,
@@ -17,6 +18,13 @@ export function broadcastBookingAlert(booking) {
     status: booking.status || 'pending',
     createdAt: booking.createdAt || booking.created_at || new Date().toISOString()
   };
+  const totalUsd = (payload.totalCents / 100).toFixed(2);
+  sendBookingEmailAlert(
+    `New Booking #${payload.id} · ${payload.pitchName}`,
+    `Member: ${payload.customerName}\nPitch: ${payload.pitchName}\nDate: ${payload.date}\nHour: ${payload.startHour}:00 (${payload.hours}h)\nTotal: $${totalUsd}\nStatus: ${payload.status}`
+  ).catch(() => {});
+
+  if (!bookingSubscribers.size) return;
   const frame = `event: booking\ndata: ${JSON.stringify(payload)}\n\n`;
   for (const res of bookingSubscribers) {
     try { res.write(frame); } catch { /* closed */ }

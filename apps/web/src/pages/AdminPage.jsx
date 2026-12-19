@@ -13,6 +13,7 @@ import { TournamentBracket } from '../components/TournamentBracket.jsx';
 import { FriendlyResultsSection } from '../components/FriendlyResultsSection.jsx';
 import { AdminReportsSection } from '../components/AdminReportsSection.jsx';
 import { AdminFinanceSection } from '../components/AdminFinanceSection.jsx';
+import { AdminAlertsSection } from '../components/AdminAlertsSection.jsx';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { PitchHoursManagerModal } from '../components/PitchHoursManagerModal.jsx';
 
@@ -836,6 +837,8 @@ export function AdminPage() {
         <AdminReportsSection />
       ) : tab === 'finance' ? (
         <AdminFinanceSection />
+      ) : tab === 'alerts' ? (
+        <AdminAlertsSection />
       ) : tab === 'coupons' ? (
         <div className="space-y-5">
           <form

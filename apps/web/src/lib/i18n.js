@@ -406,7 +406,25 @@ export const km = {
   'Active Pitch(es)': 'ទីលានកំពុងបើក',
   'Club Summary': 'សង្ខេបក្លឹប',
   'Gear Items': 'សម្ភារៈកីឡា',
-  'Revenue': 'ចំណូល'
+  'Revenue': 'ចំណូល',
+  'Alert Settings': 'កំណត់ការជូនដំណឹង',
+  'Custom Alert Channels': 'កំណត់បណ្តាញជូនដំណឹង',
+  'Telegram Bot & Email Alerts': 'ការជូនដំណឹង Telegram Bot និង Email',
+  'Customize your Telegram Bot and Resend Email settings for real-life booking alerts and Email OTP.': 'កំណត់ Telegram Bot និង Resend Email សម្រាប់ការជូនដំណឹងកក់ទីលាន និង Email OTP ពិតប្រាកដ។',
+  'Save Alert Settings': 'រក្សាទុកការកំណត់',
+  'Alert settings saved!': 'បានរក្សាទុកការកំណត់ការជូនដំណឹង!',
+  'Telegram Bot Alerts': 'ការជូនដំណឹង Telegram Bot',
+  'Email Alerts & OTP (Resend)': 'ការជូនដំណឹង Email & OTP (Resend)',
+  'Configured': 'បានកំណត់រួចរាល់',
+  'Not configured yet': 'មិនទាន់បានកំណត់',
+  'Enabled': 'បើកដំណើរការ',
+  'Telegram Bot Token': 'លេខសម្ងាត់ Telegram Bot Token',
+  'Telegram Chat ID': 'លេខសម្គាល់ Telegram Chat ID',
+  'Send Test Telegram': 'ផ្ញើសារសាកល្បង Telegram',
+  'Resend API Key': 'លេខសម្ងាត់ Resend API Key',
+  'Sender Email (From)': 'អ៊ីមែលអ្នកផ្ញើ (From)',
+  'Booking Alert Recipient Email (To)': 'អ៊ីមែលទទួលការជូនដំណឹងកក់ (To)',
+  'Send Test Email': 'ផ្ញើអ៊ីមែលសាកល្បង'
 };
 
 export function createTranslator(lang) {

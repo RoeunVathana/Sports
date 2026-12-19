@@ -7,6 +7,8 @@ import { membershipDiscount, membershipTier } from '../membership.js';
 import { paymentGateway, postDoubleEntry } from '../payment-gateway.js';
 import { notifyUser, recordAudit } from '../audit.js';
 import { broadcastBookingAlert, streamBookingAlerts } from '../booking-events.js';
+import { getPublicAlertSettings, getRawAlertSettings, saveAlertSettings, sendEmailMessage } from '../alert-settings.js';
+import { sendTelegramAlert } from '../telegram.js';
 
 const VENUE_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
 const MATCH_STATUSES = ['DRAFT', 'SCHEDULED', 'CHECK_IN_OPEN', 'CHECKED_IN', 'IN_PROGRESS', 'FINISHED', 'COMPLETED', 'CANCELLED', 'WEATHER_CANCELLED', 'NO_SHOW', 'DISPUTED'];
@@ -1666,6 +1668,50 @@ async function deleteFinanceTransaction(ctx) {
   return { ok: true };
 }
 
+async function getAdminAlertSettings(ctx) {
+  requireRole(ctx.user, 'admin');
+  const settings = await getPublicAlertSettings();
+  return { settings };
+}
+
+async function updateAdminAlertSettings(ctx) {
+  requireRole(ctx.user, 'admin');
+  const settings = await saveAlertSettings(ctx.body || {}, ctx.user.id);
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'site_settings',
+    entityId: 'alert_settings',
+    action: 'alerts.settings.updated',
+    after: { telegramEnabled: settings.telegramEnabled, emailEnabled: settings.emailEnabled, alertEmail: settings.alertEmail }
+  });
+  return { settings };
+}
+
+async function testAdminAlert(ctx) {
+  requireRole(ctx.user, 'admin');
+  const channel = oneOf(ctx.body.channel, 'Channel', ['telegram', 'email']);
+  const s = await getRawAlertSettings();
+  if (channel === 'telegram') {
+    if (!s.telegramBotToken || !s.telegramChatId) {
+      throw new ApiError(400, 'Enter your Telegram Bot Token and Chat ID first.');
+    }
+    const ok = await sendTelegramAlert(`✅ Sunny Sport Club: Test Telegram alert sent by ${ctx.user.display_name || ctx.user.username}!`);
+    if (!ok) throw new ApiError(502, 'Telegram test failed. Check your Bot Token and Chat ID.');
+    return { ok: true, message: 'Test Telegram alert sent!' };
+  }
+  const to = String(ctx.body.to || s.alertEmail || ctx.user.email || '').trim();
+  if (!s.resendApiKey) throw new ApiError(400, 'Enter your Resend API Key first.');
+  if (!to) throw new ApiError(400, 'Enter an Alert Recipient Email first.');
+  const res = await sendEmailMessage({
+    to,
+    subject: 'Sunny Sport Club · Test Email Alert',
+    text: `Hello ${ctx.user.display_name || 'Admin'},\n\nYour Sunny Sport Club email alerts and OTP delivery are working!`
+  });
+  if (!res.ok) throw new ApiError(502, res.reason || 'Email test failed.');
+  return { ok: true, message: `Test email sent to ${to}!` };
+}
+
 export const v1Routes = [
   route('GET', '/api/v1/venues', listVenues),
   route('GET', '/api/v1/venues/:id', getVenue),
@@ -1714,6 +1760,9 @@ export const v1Routes = [
   route('DELETE', '/api/v1/admin/coupons/:id', deleteAdminCoupon, 'staff'),
   route('GET', '/api/v1/admin/reports', getAdminReports, 'staff'),
   route('GET', '/api/v1/admin/bookings/stream', streamBookingAlerts, 'staff'),
+  route('GET', '/api/v1/admin/alerts/settings', getAdminAlertSettings, 'admin'),
+  route('PATCH', '/api/v1/admin/alerts/settings', updateAdminAlertSettings, 'admin'),
+  route('POST', '/api/v1/admin/alerts/test', testAdminAlert, 'admin'),
   route('GET', '/api/v1/community/posts', listCommunityPosts),
   route('POST', '/api/v1/community/posts', createCommunityPost, 'user'),
   route('PATCH', '/api/v1/community/posts/:id', updateCommunityPost, 'user'),

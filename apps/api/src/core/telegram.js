@@ -1,17 +1,18 @@
+import { getRawAlertSettings } from './alert-settings.js';
+
 export function telegramConfigured() {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 }
 
 export async function sendTelegramAlert(message) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return false;
+  const s = await getRawAlertSettings();
+  if (!s.telegramEnabled || !s.telegramBotToken || !s.telegramChatId) return false;
 
   try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${s.telegramBotToken}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: message }),
+      body: JSON.stringify({ chat_id: s.telegramChatId, text: message }),
       signal: AbortSignal.timeout(5_000)
     });
     const result = await response.json().catch(() => null);
