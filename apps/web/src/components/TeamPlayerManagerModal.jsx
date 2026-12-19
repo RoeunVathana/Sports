@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker } from './ImagePicker.jsx';
 
-export function CreateTeamModal({ open, onClose, onSaved }) {
+export function CreateTeamModal({ open, team = null, onClose, onSaved }) {
   const { addToast, t } = useApp();
   const [name, setName] = useState('');
   const [city, setCity] = useState('Phnom Penh');
@@ -14,12 +14,12 @@ export function CreateTeamModal({ open, onClose, onSaved }) {
 
   useEffect(() => {
     if (open) {
-      setName('');
-      setCity('Phnom Penh');
-      setDescription('');
-      setLogo('⚽');
+      setName(team?.name || '');
+      setCity(team?.city || 'Phnom Penh');
+      setDescription(team?.description || '');
+      setLogo(team?.logo || '⚽');
     }
-  }, [open]);
+  }, [open, team]);
 
   if (!open) return null;
 
@@ -27,11 +27,16 @@ export function CreateTeamModal({ open, onClose, onSaved }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await api('/api/teams', {
-        method: 'POST',
-        body: { name: name.trim(), city: city.trim(), description: description.trim(), logo }
-      });
-      addToast(t('Team created! You are the team captain.'), 'success');
+      const res = team
+        ? await api(`/api/teams/${team.id}`, {
+            method: 'PATCH',
+            body: { name: name.trim(), city: city.trim(), description: description.trim(), logo }
+          })
+        : await api('/api/teams', {
+            method: 'POST',
+            body: { name: name.trim(), city: city.trim(), description: description.trim(), logo }
+          });
+      addToast(team ? t('Team updated!') : t('Team created! You are the team captain.'), 'success');
       onSaved?.(res);
       onClose?.();
     } catch (err) {
@@ -47,7 +52,7 @@ export function CreateTeamModal({ open, onClose, onSaved }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-emerald-400" />
-            <h3 className="text-lg font-black">{t('Create Team')}</h3>
+            <h3 className="text-lg font-black">{team ? t('Edit Team & Image') : t('Create Team')}</h3>
           </div>
           <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 grid place-items-center text-slate-300">
             <X className="w-4 h-4" />
@@ -71,7 +76,7 @@ export function CreateTeamModal({ open, onClose, onSaved }) {
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 py-3 rounded-full bg-slate-800 hover:bg-slate-700 text-sm font-bold">{t('Cancel')}</button>
             <button disabled={busy} type="submit" className="flex-1 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-glow">
-              {busy ? t('Creating…') : t('Create Team')}
+              {busy ? t('Saving…') : team ? t('Save Changes') : t('Create Team')}
             </button>
           </div>
         </form>

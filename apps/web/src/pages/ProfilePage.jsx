@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Mail, Phone, Shield, UserPlus, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Shield, UserPlus, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker, MediaThumb } from '../components/ImagePicker.jsx';
@@ -32,6 +32,7 @@ export function ProfilePage() {
   const [allTeams, setAllTeams] = useState([]);
   const [players, setPlayers] = useState([]);
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState(null);
   const [addPlayerTeamId, setAddPlayerTeamId] = useState(null);
 
   useEffect(() => {
@@ -336,9 +337,14 @@ export function ProfilePage() {
                         <div className="text-xs text-slate-400">{tm.city || 'Phnom Penh'} · {teamPlayers.length} {t('Players')}</div>
                       </div>
                     </div>
-                    <button type="button" onClick={() => setAddPlayerTeamId(String(tm.id))} className="px-3 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 transition">
-                      <UserPlus className="w-3.5 h-3.5" /> {t('Add Player')}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onClick={() => setEditingTeam(tm)} className="px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-400 text-amber-300 hover:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 transition">
+                        <ImageIcon className="w-3.5 h-3.5" /> {t('Edit Image')}
+                      </button>
+                      <button type="button" onClick={() => setAddPlayerTeamId(String(tm.id))} className="px-3 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 transition">
+                        <UserPlus className="w-3.5 h-3.5" /> {t('Add Player')}
+                      </button>
+                    </div>
                   </div>
                   {teamPlayers.length > 0 && (
                     <div className="space-y-1.5 pt-2 border-t border-slate-800">
@@ -363,7 +369,7 @@ export function ProfilePage() {
         )}
       </div>
 
-      <CreateTeamModal open={createTeamOpen} onClose={() => setCreateTeamOpen(false)} onSaved={loadSquads} />
+      <CreateTeamModal open={createTeamOpen || Boolean(editingTeam)} team={editingTeam} onClose={() => { setCreateTeamOpen(false); setEditingTeam(null); }} onSaved={loadSquads} />
       <AddPlayerModal open={Boolean(addPlayerTeamId)} defaultTeamId={addPlayerTeamId} teams={manageableTeams} onClose={() => setAddPlayerTeamId(null)} onSaved={loadSquads} />
     </div>
   );

@@ -312,7 +312,7 @@ async function leaveTeam(ctx) {
 async function updateTeam(ctx) {
   const teamId = idParam(ctx.params.id);
   const mine = await get('SELECT * FROM team_members WHERE team_id = ? AND user_id = ?', teamId, ctx.user.id);
-  if (mine?.role !== 'leader' && ROLE_RANK[ctx.user.role] < ROLE_RANK.admin) throw new ApiError(403, 'Only the team leader can edit this team.');
+  if (mine?.role !== 'leader' && ROLE_RANK[ctx.user.role] < ROLE_RANK.staff) throw new ApiError(403, 'Only the team leader or club staff can edit this team.');
   const t = await get('SELECT * FROM teams WHERE id = ?', teamId);
   if (!t) throw new ApiError(404, 'Team not found.');
   const name = ctx.body.name !== undefined ? text(ctx.body.name, 'Team name', { min: 3, max: 60 }) : t.name;

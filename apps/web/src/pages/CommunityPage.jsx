@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, LogOut, Shield, Flame, MessageCircle, Plus, UserPlus } from 'lucide-react';
+import { Users, MapPin, LogOut, Shield, Flame, MessageCircle, Plus, UserPlus, Image as ImageIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { MediaThumb } from '../components/ImagePicker.jsx';
@@ -25,6 +25,7 @@ export function CommunityPage() {
   const [selectedTeamId, setSelectedTeamId] = useState('all');
   const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'chat' | 'squads'
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState(null);
   const [addPlayerTeamId, setAddPlayerTeamId] = useState(null);
 
   const load = async () => {
@@ -227,7 +228,17 @@ export function CommunityPage() {
                         </div>
 
                         {/* Squad Actions */}
-                        <div className="p-4 pt-3.5 flex gap-2">
+                        <div className="p-4 pt-3.5 flex gap-2 flex-wrap">
+                          {(role === 'leader' || isStaff) && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingTeam(team)}
+                              className="px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-500/15 hover:bg-amber-400 text-amber-300 hover:text-slate-950 border border-amber-400/35 transition"
+                              title={t('Edit Team & Image')}
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" /> {t('Edit Image')}
+                            </button>
+                          )}
                           {(['leader', 'coach'].includes(role) || isStaff) && (
                             <button
                               type="button"
@@ -291,7 +302,7 @@ export function CommunityPage() {
         </>
       )}
 
-      <CreateTeamModal open={createTeamOpen} onClose={() => setCreateTeamOpen(false)} onSaved={load} />
+      <CreateTeamModal open={createTeamOpen || Boolean(editingTeam)} team={editingTeam} onClose={() => { setCreateTeamOpen(false); setEditingTeam(null); }} onSaved={load} />
       <AddPlayerModal open={Boolean(addPlayerTeamId)} defaultTeamId={addPlayerTeamId} teams={manageableTeams} onClose={() => setAddPlayerTeamId(null)} onSaved={load} />
     </div>
   );
