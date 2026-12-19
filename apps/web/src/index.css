@@ -8,33 +8,46 @@
     color-scheme: dark;
     font-size: 15px;
     font-family: 'Plus Jakarta Sans', 'Khmer OS Siemreap', 'Siemreap', system-ui, -apple-system, sans-serif;
-    line-height: 1.65;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
 
   @media (min-width: 768px) {
-    html { font-size: 16px; }
+    html { font-size: 15.5px; }
   }
 
   @media (min-width: 1280px) {
-    html { font-size: 16.5px; }
+    html { font-size: 16px; }
+  }
+
+  html[lang='en'] h1,
+  html[lang='en'] h2 {
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  html[lang='en'] h3,
+  html[lang='en'] h4 {
+    letter-spacing: -0.01em;
+    line-height: 1.35;
   }
 
   html[lang='km'] {
-    font-size: 15.5px;
+    font-size: 15px;
     font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
-    line-height: 1.85;
+    line-height: 1.8;
     letter-spacing: 0;
     font-synthesis-weight: none;
   }
 
   @media (min-width: 768px) {
-    html[lang='km'] { font-size: 16.5px; }
+    html[lang='km'] { font-size: 16px; }
   }
 
   @media (min-width: 1280px) {
-    html[lang='km'] { font-size: 17px; }
+    html[lang='km'] { font-size: 16.5px; }
   }
 
   html[lang='km'] * {
