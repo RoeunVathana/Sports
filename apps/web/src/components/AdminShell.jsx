@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Radio, ShoppingBag, MapPin, Calendar, Package, Users, Shield,
   AlertTriangle, CheckSquare, BookOpen, FileText, CreditCard, Search,
-  Bell, ArrowUpRight, Menu, X, Trophy, Building2, Tag, Printer, Wallet
+  Bell, ArrowUpRight, Menu, X, Trophy, Building2, Tag, Printer, Wallet, LogOut
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 
@@ -217,10 +217,13 @@ export function AdminShell({ children, search = '', onSearchChange }) {
               </div>
             </Link>
             <button
+              type="button"
               onClick={async () => { await logout(); navigate('/login'); }}
-              className="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-red-500/20 hover:text-red-200 border border-white/10 text-xs font-bold text-slate-300 transition"
+              title={t('Sign out')}
+              aria-label={t('Sign out')}
+              className="hidden sm:grid w-9 h-9 rounded-full bg-white/[0.06] hover:bg-red-500/20 hover:text-red-200 border border-white/10 place-items-center text-slate-300 transition"
             >
-              {t('Sign out')}
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
           </div>
