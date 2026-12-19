@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Mail, Phone, Shield, UserPlus, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Shield, UserPlus, Plus, Trash2, Image as ImageIcon, LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker, MediaThumb } from '../components/ImagePicker.jsx';
@@ -180,9 +180,17 @@ export function ProfilePage() {
             <p className="text-sm text-slate-400">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           {isStaff && <Link to="/admin" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">{t('Open Admin Panel')}</Link>}
-          <button onClick={async () => { await logout(); navigate('/'); }} className="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-sm font-bold">{t('Sign out')}</button>
+          <button
+            type="button"
+            onClick={async () => { await logout(); navigate('/'); }}
+            title={t('Sign out')}
+            aria-label={t('Sign out')}
+            className="w-10 h-10 rounded-full bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700/80 grid place-items-center transition"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
