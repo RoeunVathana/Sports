@@ -275,9 +275,13 @@ export function AdminShell({ children, search = '', onSearchChange }) {
               )}
             </div>
             <Link to="/profile" className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-white/[0.05] border border-white/10 hover:border-emerald-400/60 transition">
-              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-400 text-white font-black text-xs grid place-items-center">
-                {(me?.displayName || 'A')[0].toUpperCase()}
-              </span>
+              {me?.avatar ? (
+                <img src={me.avatar} alt="" className="w-7 h-7 rounded-full object-cover border border-emerald-400/60" />
+              ) : (
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-400 text-white font-black text-xs grid place-items-center">
+                  {(me?.displayName || 'A')[0].toUpperCase()}
+                </span>
+              )}
               <div className="hidden sm:block text-left leading-tight">
                 <div className="text-xs font-extrabold text-white">{me?.displayName || 'Admin'}</div>
                 <div className="text-[9px] text-emerald-400 uppercase font-black">{me?.role}</div>
