@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { X, Plus, Pencil, Trash2, ArrowRight, QrCode, Radio, Star, Printer, Compass, MapPin, Users, Clock, Image as ImageIcon, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
-import { api, money, fmtDate, hourLabel } from '../lib/api.js';
+import { api, money, fmtDate, hourLabel, isoDate } from '../lib/api.js';
 import { printReceipt } from '../lib/print.js';
 import { ImagePicker, MediaThumb, isImageSrc } from '../components/ImagePicker.jsx';
 import { AdminShell } from '../components/AdminShell.jsx';
