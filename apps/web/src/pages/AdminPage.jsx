@@ -15,6 +15,7 @@ import { AdminReportsSection } from '../components/AdminReportsSection.jsx';
 import { AdminFinanceSection } from '../components/AdminFinanceSection.jsx';
 import { AdminAlertsSection } from '../components/AdminAlertsSection.jsx';
 import { AdminBakongSection } from '../components/AdminBakongSection.jsx';
+import { LiveMatchModal } from '../components/LiveMatchModal.jsx';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { PitchHoursManagerModal } from '../components/PitchHoursManagerModal.jsx';
 
@@ -48,20 +49,34 @@ export function AdminPage() {
   const [hoursPitch, setHoursPitch] = useState(null);
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const [liveMatchModalOpen, setLiveMatchModalOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
       if (tab === 'overview') {
-        const [s, a, m, b, p, prod] = await Promise.all([
+        const [s, a, m, b, p, prod, lm, tm, pt] = await Promise.all([
           api('/api/admin/stats'),
           api('/api/admin/activity'),
           api('/api/v1/admin/dashboard/metrics').catch(() => ({ metrics: {} })),
           api('/api/bookings?all=1').catch(() => ({ bookings: [] })),
           api('/api/v1/matches').catch(() => ({ matches: [] })),
-          api('/api/products?all=1').catch(() => ({ products: [] }))
+          api('/api/products?all=1').catch(() => ({ products: [] })),
+          api('/api/v1/live-match').catch(() => ({ liveMatch: null })),
+          api('/api/teams').catch(() => ({ teams: [] })),
+          api('/api/pitches').catch(() => ({ pitches: [] }))
         ]);
-        setData({ stats: s.stats, activity: a.activity, metrics: m.metrics, bookings: b.bookings, matches: p.matches, products: prod.products });
+        setData({
+          stats: s.stats,
+          activity: a.activity,
+          metrics: m.metrics,
+          bookings: b.bookings,
+          matches: p.matches,
+          products: prod.products,
+          liveMatch: lm.liveMatch,
+          teams: tm.teams || [],
+          pitches: pt.pitches || []
+        });
       } else if (tab === 'tournament' || tab === 'friendly-results' || tab === 'reports') setData({});
       else if (tab === 'coupons') setData(await api('/api/v1/admin/coupons'));
       else if (tab === 'live-ops') setData(await api('/api/v1/staff/today'));
@@ -474,10 +489,17 @@ export function AdminPage() {
                       Sunny Sport Club
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-3 py-1 rounded-full text-xs font-bold bg-black/55 backdrop-blur-md border border-white/15 text-slate-200">
                       Phnom Penh · Asia/Phnom_Penh
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setLiveMatchModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/60 shadow transition"
+                    >
+                      <Pencil className="w-3.5 h-3.5" /> {t('Edit Live Match')}
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditor('heroCover')}
@@ -494,85 +516,59 @@ export function AdminPage() {
                 </div>
 
                 {(() => {
-                  const now = new Date();
-                  const todayStr = isoDate(now);
-                  const curHour = now.getHours();
-                  const activeBookings = (data.bookings || []).filter((b) => b.status !== 'cancelled');
-                  const playingNow = activeBookings.find(
-                    (b) => b.date === todayStr && Number(b.startHour) <= curHour && Number(b.startHour) + Number(b.hours || 1) > curHour
-                  );
-                  const nextMatch = !playingNow
-                    ? activeBookings
-                        .filter((b) => b.date === todayStr && Number(b.startHour) >= curHour)
-                        .sort((a, b) => Number(a.startHour) - Number(b.startHour))[0]
-                    : null;
-                  const liveMatch = playingNow || nextMatch;
+                  const lm = data.liveMatch || {
+                    homeTeamName: data.teams?.[0]?.name || 'Home FC',
+                    homeTeamLogo: data.teams?.[0]?.logo || '⚽',
+                    awayTeamName: data.teams?.[1]?.name || 'Challenger FC',
+                    awayTeamLogo: data.teams?.[1]?.logo || '🛡️',
+                    homeScore: 0,
+                    awayScore: 0,
+                    status: 'LIVE',
+                    pitchName: 'Sunny Stadium 9v9',
+                    timeLabel: 'Playing Now'
+                  };
 
                   return (
-                    <div className="flex items-center justify-center gap-4 sm:gap-7 flex-wrap">
-                      {/* Left: Playing Now / Pitch */}
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-emerald-400/60 p-1.5 shadow-[0_0_25px_rgba(16,185,129,0.35)] backdrop-blur shrink-0">
-                          <img src="/icons/club-logo.png" alt="Sunny 9v9 Logo" className="w-full h-full object-contain rounded-xl" />
+                    <div className="w-full max-w-3xl flex items-center justify-center gap-4 sm:gap-7 flex-wrap">
+                      {/* Left: Home Team (Any Team) */}
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-emerald-400/60 p-1.5 shadow-[0_0_25px_rgba(16,185,129,0.35)] backdrop-blur grid place-items-center overflow-hidden shrink-0">
+                          <MediaThumb value={lm.homeTeamLogo} fallback="⚽" className="w-full h-full object-cover rounded-xl" />
                         </div>
-                        <div className="text-left">
-                          <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
-                            {playingNow ? t('Playing Now') : nextMatch ? t('Next Match') : t('Pitch Status')}
+                        <div className="text-left min-w-0">
+                          <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">{t('Home Team')}</div>
+                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow break-words max-w-[200px]">
+                            {lm.homeTeamName}
                           </div>
-                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow max-w-[200px] truncate">
-                            {liveMatch ? liveMatch.userName : t('No Match Playing Now')}
-                          </div>
-                          <div className="text-xs font-semibold text-emerald-200">
-                            {liveMatch ? liveMatch.pitchName : `${data.metrics?.activePitches ?? data.stats.pitches} ${t('Active Pitch(es)')}`}
-                          </div>
+                          <div className="text-xs font-semibold text-emerald-200">{lm.pitchName}</div>
                         </div>
                       </div>
 
-                      {/* Center Live Playing Now / Revenue Pill */}
-                      <div className="px-5 py-2.5 rounded-2xl bg-[#070b14]/85 border border-emerald-400/40 backdrop-blur-md shadow-xl flex items-center gap-4">
-                        {liveMatch ? (
-                          <>
-                            <div className="text-center">
-                              <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
-                                {playingNow ? `● ${t('Playing Now')}` : t('Next Match')}
-                              </div>
-                              <div className="text-lg sm:text-xl font-black text-white tabular">
-                                {hourLabel(liveMatch.startHour)} – {hourLabel(Number(liveMatch.startHour) + Number(liveMatch.hours || 1))}
-                              </div>
-                              <div className="text-[11px] text-slate-300 font-bold">
-                                {liveMatch.hours}h · {money(liveMatch.totalCents)}
-                              </div>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-3xl font-black text-indigo-400 tabular">{data.stats.bookings}</span>
-                            <div className="text-center">
-                              <div className="text-xs font-black text-emerald-400 tabular">{money(data.stats.revenueCents)}</div>
-                              <div className="text-[10px] text-slate-300 uppercase font-bold">{t('Revenue')}</div>
-                            </div>
-                            <span className="text-3xl font-black text-emerald-400 tabular">{data.stats.orders}</span>
-                          </>
-                        )}
+                      {/* Center Live Match Scoreboard Pill */}
+                      <div className="px-5 py-3 rounded-2xl bg-[#070b14]/85 border border-emerald-400/40 backdrop-blur-md shadow-xl flex items-center gap-4">
+                        <span className="text-3xl sm:text-4xl font-black text-emerald-400 tabular">{lm.homeScore}</span>
+                        <div className="text-center min-w-[96px]">
+                          <div className="text-[11px] font-black uppercase tracking-wider text-red-400">
+                            {lm.status === 'LIVE' ? `● ${t('Playing Now')}` : lm.status === 'UPCOMING' ? t('Next Match') : 'FT'}
+                          </div>
+                          <div className="text-xs font-bold text-slate-200 mt-0.5">{lm.timeLabel}</div>
+                        </div>
+                        <span className="text-3xl sm:text-4xl font-black text-indigo-400 tabular">{lm.awayScore}</span>
                       </div>
 
-                      {/* Right: Bookings & Club Shop Summary */}
-                      <div className="flex items-center gap-3.5">
-                        <div className="text-right">
-                          <div className="text-[11px] font-black uppercase tracking-wider text-indigo-300">{t('Club Summary')}</div>
-                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow tabular">
-                            {money(data.stats.revenueCents)}
+                      {/* Right: Away Team (Any Team) */}
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="text-right min-w-0">
+                          <div className="text-[11px] font-black uppercase tracking-wider text-indigo-300">{t('Away Team')}</div>
+                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow break-words max-w-[200px]">
+                            {lm.awayTeamName}
                           </div>
                           <div className="text-xs font-semibold text-indigo-200">
-                            {data.stats.bookings} {t('Bookings')} · {data.stats.products} {t('Gear Items')}
+                            {money(data.stats.revenueCents)} · {data.stats.bookings} {t('Bookings')}
                           </div>
                         </div>
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-indigo-400/60 overflow-hidden shadow-[0_0_25px_rgba(99,102,241,0.35)] backdrop-blur grid place-items-center shrink-0">
-                          <MediaThumb
-                            value={data.products?.[0]?.image || '/icons/club-logo.png'}
-                            fallback="🛍️"
-                            className="w-full h-full object-cover"
-                          />
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-indigo-400/60 p-1.5 overflow-hidden shadow-[0_0_25px_rgba(99,102,241,0.35)] backdrop-blur grid place-items-center shrink-0">
+                          <MediaThumb value={lm.awayTeamLogo} fallback="🛡️" className="w-full h-full object-cover rounded-xl" />
                         </div>
                       </div>
                     </div>
@@ -2549,6 +2545,14 @@ export function AdminPage() {
           onSaved={() => load()}
         />
       )}
+      <LiveMatchModal
+        open={liveMatchModalOpen}
+        liveMatch={data?.liveMatch}
+        teams={data?.teams || []}
+        pitches={data?.pitches || []}
+        onClose={() => setLiveMatchModalOpen(false)}
+        onSaved={(nextLm) => setData((prev) => ({ ...prev, liveMatch: nextLm }))}
+      />
     </AdminShell>
   );
 }

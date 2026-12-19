@@ -452,7 +452,17 @@ export const km = {
   'Configure Telegram Bot Alerts': 'កំណត់ការជូនដំណឹង Telegram Bot',
   'Bakong Payment URL': 'តំណភ្ជាប់បង់ប្រាក់ Bakong (URL)',
   'Open Bakong Pay Link': 'បើកតំណបង់ប្រាក់ Bakong',
-  'Custom KHQR Image (Optional — leave empty to auto-generate EMVCo KHQR)': 'រូបភាព KHQR ផ្ទាល់ខ្លួន (ស្រេចចិត្ត — ទុកទំនេរដើម្បីបង្កើត KHQR ស្វ័យប្រវត្តិ)'
+  'Custom KHQR Image (Optional — leave empty to auto-generate EMVCo KHQR)': 'រូបភាព KHQR ផ្ទាល់ខ្លួន (ស្រេចចិត្ត — ទុកទំនេរដើម្បីបង្កើត KHQR ស្វ័យប្រវត្តិ)',
+  'Edit Live Match': 'កែការប្រកួតផ្ទាល់',
+  'Save Live Match': 'រក្សាទុកការប្រកួតផ្ទាល់',
+  'Live match updated!': 'បានកែប្រែការប្រកួតផ្ទាល់!',
+  'Home Team': 'ក្រុមម្ចាស់ផ្ទះ',
+  'Away Team': 'ក្រុមភ្ញៀវ',
+  'Pick Registered Team': 'ជ្រើសរើសក្រុមដែលមានស្រាប់',
+  'Custom Team Name': 'បញ្ចូលឈ្មោះក្រុមផ្ទាល់',
+  'Score': 'ពិន្ទុ',
+  'Match Time / Label': 'ម៉ោងប្រកួត / ស្លាក',
+  'Pitch': 'ទីលាន'
 };
 
 export function createTranslator(lang) {

@@ -1777,6 +1777,95 @@ async function updateAdminBakongSettings(ctx) {
   return { settings };
 }
 
+async function getLiveMatch() {
+  try {
+    const row = await get("SELECT value FROM site_settings WHERE key = 'live_match'");
+    if (row?.value) {
+      const parsed = JSON.parse(row.value);
+      if (parsed && (parsed.homeTeamName || parsed.awayTeamName)) {
+        return { liveMatch: parsed };
+      }
+    }
+  } catch { /* ignore */ }
+
+  // Fallback to latest friendly result or registered teams
+  const fr = await get('SELECT * FROM friendly_results ORDER BY id DESC LIMIT 1');
+  if (fr) {
+    return {
+      liveMatch: {
+        homeTeamId: fr.home_team_id || null,
+        homeTeamName: fr.home_team_name || 'Home Team',
+        homeTeamLogo: fr.home_team_logo || '⚽',
+        awayTeamId: fr.away_team_id || null,
+        awayTeamName: fr.away_team_name || 'Away Team',
+        awayTeamLogo: fr.away_team_logo || '🛡️',
+        homeScore: Number(fr.home_score ?? 0),
+        awayScore: Number(fr.away_score ?? 0),
+        status: 'LIVE',
+        pitchName: fr.pitch_name || 'Sunny Stadium 9v9',
+        timeLabel: fr.match_time || 'Playing Now'
+      }
+    };
+  }
+
+  const teams = await all('SELECT id, name, logo FROM teams ORDER BY id DESC LIMIT 2');
+  return {
+    liveMatch: {
+      homeTeamId: teams[0]?.id || null,
+      homeTeamName: teams[0]?.name || 'Home FC',
+      homeTeamLogo: teams[0]?.logo || '⚽',
+      awayTeamId: teams[1]?.id || null,
+      awayTeamName: teams[1]?.name || 'Challenger FC',
+      awayTeamLogo: teams[1]?.logo || '🛡️',
+      homeScore: 0,
+      awayScore: 0,
+      status: 'LIVE',
+      pitchName: 'Sunny Stadium 9v9',
+      timeLabel: 'Playing Now'
+    }
+  };
+}
+
+async function updateLiveMatch(ctx) {
+  requireRole(ctx.user, 'staff');
+  const b = ctx.body || {};
+  const homeTeamId = b.homeTeamId ? integer(b.homeTeamId, 'Home team', { min: 1 }) : null;
+  const awayTeamId = b.awayTeamId ? integer(b.awayTeamId, 'Away team', { min: 1 }) : null;
+  const homeTeam = homeTeamId ? await get('SELECT id, name, logo FROM teams WHERE id = ?', homeTeamId) : null;
+  const awayTeam = awayTeamId ? await get('SELECT id, name, logo FROM teams WHERE id = ?', awayTeamId) : null;
+
+  const liveMatch = {
+    homeTeamId: homeTeam?.id || null,
+    homeTeamName: optionalText(b.homeTeamName, 'Home team name', { max: 60 }) || homeTeam?.name || 'Home FC',
+    homeTeamLogo: optionalText(b.homeTeamLogo, 'Home team logo', { max: 500_000 }) || homeTeam?.logo || '⚽',
+    awayTeamId: awayTeam?.id || null,
+    awayTeamName: optionalText(b.awayTeamName, 'Away team name', { max: 60 }) || awayTeam?.name || 'Away FC',
+    awayTeamLogo: optionalText(b.awayTeamLogo, 'Away team logo', { max: 500_000 }) || awayTeam?.logo || '🛡️',
+    homeScore: integer(b.homeScore ?? 0, 'Home score', { min: 0, max: 99 }),
+    awayScore: integer(b.awayScore ?? 0, 'Away score', { min: 0, max: 99 }),
+    status: oneOf(b.status || 'LIVE', 'Match status', ['LIVE', 'UPCOMING', 'FT']),
+    pitchName: optionalText(b.pitchName, 'Pitch name', { max: 80 }) || 'Sunny Stadium 9v9',
+    timeLabel: optionalText(b.timeLabel, 'Time / Minute', { max: 40 }) || 'Playing Now'
+  };
+
+  await run(
+    `INSERT INTO site_settings (key, value, updated_by, updated_at)
+     VALUES ('live_match', ?, ?, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    JSON.stringify(liveMatch),
+    ctx.user.id
+  );
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'site_settings',
+    entityId: 'live_match',
+    action: 'live_match.updated',
+    after: { homeTeamName: liveMatch.homeTeamName, awayTeamName: liveMatch.awayTeamName, homeScore: liveMatch.homeScore, awayScore: liveMatch.awayScore, status: liveMatch.status }
+  });
+  return { liveMatch };
+}
+
 export const v1Routes = [
   route('GET', '/api/v1/venues', listVenues),
   route('GET', '/api/v1/venues/:id', getVenue),
@@ -1832,6 +1921,8 @@ export const v1Routes = [
   route('POST', '/api/v1/bakong/qr', generateBakongQr),
   route('GET', '/api/v1/admin/bakong/settings', getAdminBakongSettings, 'admin'),
   route('PATCH', '/api/v1/admin/bakong/settings', updateAdminBakongSettings, 'admin'),
+  route('GET', '/api/v1/live-match', getLiveMatch),
+  route('PATCH', '/api/v1/admin/live-match', updateLiveMatch, 'staff'),
   route('GET', '/api/v1/community/posts', listCommunityPosts),
   route('POST', '/api/v1/community/posts', createCommunityPost, 'user'),
   route('PATCH', '/api/v1/community/posts/:id', updateCommunityPost, 'user'),
