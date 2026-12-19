@@ -239,9 +239,9 @@ export function Layout({ children }) {
                 className="flex items-center gap-2 p-1 sm:pl-1 sm:pr-3 rounded-full bg-white/[0.05] border border-white/15 hover:border-emerald-400 text-sm font-bold shrink-0 transition"
               >
                 {me.avatar ? (
-                  <img src={me.avatar} alt="" className="w-7 h-7 rounded-full object-cover border border-emerald-400/60 shadow" />
+                  <img src={me.avatar} alt="" className="w-7 h-7 rounded-full object-cover border border-emerald-400/60 shadow shrink-0" />
                 ) : (
-                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black grid place-items-center text-xs shadow">
+                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black grid place-items-center text-xs shadow shrink-0">
                     {(me.displayName || me.username || 'U')[0].toUpperCase()}
                   </span>
                 )}

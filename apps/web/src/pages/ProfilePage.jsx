@@ -158,17 +158,17 @@ export function ProfilePage() {
     <div className="space-y-6">
       {/* Header Card */}
       <div className="p-6 rounded-3xl bg-[#0f192d] border border-slate-800 flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
           {me.avatar ? (
-            <img src={me.avatar} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-emerald-400/60" />
+            <img src={me.avatar} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-emerald-400/60 shrink-0" />
           ) : (
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center shrink-0">
               {(me.displayName || me.username)[0].toUpperCase()}
             </div>
           )}
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-black">{me.displayName}</h1>
+              <h1 className="text-2xl font-black truncate max-w-full">{me.displayName}</h1>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300">{me.role}</span>
               {me.phoneVerifiedAt && (
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 inline-flex items-center gap-1">
@@ -177,7 +177,7 @@ export function ProfilePage() {
               )}
               {me.membership && <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">{me.membership.name} · {me.membership.discountPercent}% off</span>}
             </div>
-            <p className="text-sm text-slate-400">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
+            <p className="text-sm text-slate-400 break-all">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
