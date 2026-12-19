@@ -449,7 +449,10 @@ export const km = {
   'Copied': 'បានចម្លង',
   'Club Telegram Username': 'ឈ្មោះគណនី Telegram ក្លឹប',
   'Send Slip on Telegram': 'ផ្ញើវិក្កយបត្រតាម Telegram',
-  'Configure Telegram Bot Alerts': 'កំណត់ការជូនដំណឹង Telegram Bot'
+  'Configure Telegram Bot Alerts': 'កំណត់ការជូនដំណឹង Telegram Bot',
+  'Bakong Payment URL': 'តំណភ្ជាប់បង់ប្រាក់ Bakong (URL)',
+  'Open Bakong Pay Link': 'បើកតំណបង់ប្រាក់ Bakong',
+  'Custom KHQR Image (Optional — leave empty to auto-generate EMVCo KHQR)': 'រូបភាព KHQR ផ្ទាល់ខ្លួន (ស្រេចចិត្ត — ទុកទំនេរដើម្បីបង្កើត KHQR ស្វ័យប្រវត្តិ)'
 };
 
 export function createTranslator(lang) {

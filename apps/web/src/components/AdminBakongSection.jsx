@@ -18,6 +18,7 @@ export function AdminBakongSection() {
   const [bankName, setBankName] = useState('ABA · BAKONG');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [telegramUsername, setTelegramUsername] = useState('sunnysportclub');
+  const [bakongUrl, setBakongUrl] = useState('');
   const [khrRate, setKhrRate] = useState(4100);
   const [qrImage, setQrImage] = useState('');
 
@@ -32,6 +33,7 @@ export function AdminBakongSection() {
         setBankName(s.bankName || 'ABA · BAKONG');
         setPhoneNumber(s.phoneNumber || '');
         setTelegramUsername(s.telegramUsername ?? 'sunnysportclub');
+        setBakongUrl(s.bakongUrl || '');
         setKhrRate(Number(s.khrRate || 4100));
         setQrImage(s.qrImage || '');
       })
@@ -53,6 +55,7 @@ export function AdminBakongSection() {
           bankName: bankName.trim(),
           phoneNumber: phoneNumber.trim(),
           telegramUsername: telegramUsername.trim().replace(/^@+/, ''),
+          bakongUrl: bakongUrl.trim(),
           khrRate: Number(khrRate || 4100),
           qrImage
         }
@@ -155,6 +158,17 @@ export function AdminBakongSection() {
             </Link>
           </div>
 
+          <div>
+            <label className={labelCls}>{t('Bakong Payment URL')}</label>
+            <input
+              type="url"
+              value={bakongUrl}
+              onChange={(e) => setBakongUrl(e.target.value)}
+              placeholder="https://link.payway.com.kh/... or https://bakong.nbc.gov.kh/..."
+              className={`${inputCls} font-mono`}
+            />
+          </div>
+
           <ImagePicker
             label={t('Custom KHQR Image (Optional — leave empty to auto-generate EMVCo KHQR)')}
             value={qrImage}
@@ -172,7 +186,7 @@ export function AdminBakongSection() {
           <BakongQrCard
             amountCents={2500}
             reference="PREVIEW"
-            previewSettings={{ accountId, merchantName, merchantCity, bankName, phoneNumber, telegramUsername, khrRate, qrImage }}
+            previewSettings={{ accountId, merchantName, merchantCity, bankName, phoneNumber, telegramUsername, bakongUrl, khrRate, qrImage }}
           />
         </div>
       </div>
