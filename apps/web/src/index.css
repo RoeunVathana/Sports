@@ -6,32 +6,50 @@
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
-    font-size: 14.5px;
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    font-family: 'Plus Jakarta Sans', 'Khmer OS Siemreap', 'Siemreap', system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
 
   @media (min-width: 768px) {
-    html { font-size: 15.5px; }
-  }
-
-  @media (min-width: 1280px) {
     html { font-size: 16px; }
   }
 
+  @media (min-width: 1280px) {
+    html { font-size: 16.5px; }
+  }
+
   html[lang='km'] {
-    font-size: 15px;
-    font-family: 'Noto Sans Khmer', 'Plus Jakarta Sans', system-ui, sans-serif;
-    line-height: 1.75;
+    font-size: 15.5px;
+    font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.85;
+    letter-spacing: 0;
   }
 
   @media (min-width: 768px) {
-    html[lang='km'] { font-size: 16px; }
+    html[lang='km'] { font-size: 16.5px; }
   }
 
   @media (min-width: 1280px) {
-    html[lang='km'] { font-size: 16.5px; }
+    html[lang='km'] { font-size: 17px; }
+  }
+
+  html[lang='km'] h1,
+  html[lang='km'] h2,
+  html[lang='km'] h3,
+  html[lang='km'] h4 {
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+
+  html[lang='km'] button,
+  html[lang='km'] input,
+  html[lang='km'] select,
+  html[lang='km'] textarea {
+    font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.65;
   }
 
   body {
