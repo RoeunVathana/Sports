@@ -9,6 +9,7 @@ const DEFAULT_BAKONG = {
   merchantCity: 'Phnom Penh',
   bankName: 'ABA · BAKONG',
   phoneNumber: '+855 12 345 678',
+  telegramUsername: 'sunnysportclub',
   khrRate: 4100,
   qrImage: ''
 };
@@ -80,6 +81,7 @@ export async function getBakongSettings() {
     merchantCity: saved.merchantCity || DEFAULT_BAKONG.merchantCity,
     bankName: saved.bankName || DEFAULT_BAKONG.bankName,
     phoneNumber: saved.phoneNumber ?? DEFAULT_BAKONG.phoneNumber,
+    telegramUsername: saved.telegramUsername ?? DEFAULT_BAKONG.telegramUsername,
     khrRate: Number(saved.khrRate || DEFAULT_BAKONG.khrRate),
     qrImage: saved.qrImage || ''
   };
@@ -122,6 +124,9 @@ export async function saveBakongSettings(patch, userId) {
     phoneNumber: patch.phoneNumber !== undefined
       ? optionalText(patch.phoneNumber, 'Phone Number', { max: 40 })
       : cur.phoneNumber,
+    telegramUsername: patch.telegramUsername !== undefined
+      ? optionalText(patch.telegramUsername, 'Telegram Username', { max: 60 }).replace(/^@+/, '')
+      : cur.telegramUsername,
     khrRate,
     qrImage: safeQrImage(patch.qrImage, cur.qrImage)
   };

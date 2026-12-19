@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, Maximize2, X } from 'lucide-react';
+import { Copy, Check, Maximize2, X, Send } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApp } from '../context/AppContext.jsx';
 
@@ -21,7 +21,7 @@ export function BakongQrCard({ amountCents = 0, reference = '', previewSettings 
       .then((res) => { if (active) setQrData(res); })
       .catch(() => {});
     return () => { active = false; };
-  }, [amountCents, reference, previewSettings?.accountId, previewSettings?.merchantName, previewSettings?.qrImage, previewSettings?.khrRate, previewSettings?.bankName]);
+  }, [amountCents, reference, previewSettings?.accountId, previewSettings?.merchantName, previewSettings?.qrImage, previewSettings?.khrRate, previewSettings?.bankName, previewSettings?.telegramUsername]);
 
   const bakong = previewSettings || qrData?.bakong || {
     accountId: 'sunnysport@aba',
@@ -113,6 +113,17 @@ export function BakongQrCard({ amountCents = 0, reference = '', previewSettings 
               {copied ? <><Check className="w-3 h-3 text-emerald-400" /> {t('Copied')}</> : <><Copy className="w-3 h-3" /> {t('Copy')}</>}
             </button>
           </div>
+
+          {bakong.telegramUsername && (
+            <a
+              href={`https://t.me/${String(bakong.telegramUsername).replace(/^@+/, '')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
+            >
+              <Send className="w-3.5 h-3.5" /> {t('Send Slip on Telegram')} (@{String(bakong.telegramUsername).replace(/^@+/, '')})
+            </a>
+          )}
         </div>
       </div>
 

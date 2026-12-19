@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { QrCode, Save, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { QrCode, Save, CheckCircle2, Send } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker } from './ImagePicker.jsx';
@@ -16,6 +17,7 @@ export function AdminBakongSection() {
   const [merchantCity, setMerchantCity] = useState('Phnom Penh');
   const [bankName, setBankName] = useState('ABA · BAKONG');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [telegramUsername, setTelegramUsername] = useState('sunnysportclub');
   const [khrRate, setKhrRate] = useState(4100);
   const [qrImage, setQrImage] = useState('');
 
@@ -29,6 +31,7 @@ export function AdminBakongSection() {
         setMerchantCity(s.merchantCity || 'Phnom Penh');
         setBankName(s.bankName || 'ABA · BAKONG');
         setPhoneNumber(s.phoneNumber || '');
+        setTelegramUsername(s.telegramUsername ?? 'sunnysportclub');
         setKhrRate(Number(s.khrRate || 4100));
         setQrImage(s.qrImage || '');
       })
@@ -49,6 +52,7 @@ export function AdminBakongSection() {
           merchantCity: merchantCity.trim(),
           bankName: bankName.trim(),
           phoneNumber: phoneNumber.trim(),
+          telegramUsername: telegramUsername.trim().replace(/^@+/, ''),
           khrRate: Number(khrRate || 4100),
           qrImage
         }
@@ -133,9 +137,22 @@ export function AdminBakongSection() {
               <input value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+855 12 345 678" className={inputCls} />
             </div>
             <div>
+              <label className={labelCls}>{t('Club Telegram Username')}</label>
+              <input value={telegramUsername} onChange={(e) => setTelegramUsername(e.target.value)} placeholder="sunnysportclub" className={inputCls} />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4 items-end">
+            <div>
               <label className={labelCls}>{t('Exchange Rate (1 USD → KHR)')}</label>
               <input type="number" min={1000} max={20000} value={khrRate} onChange={(e) => setKhrRate(Number(e.target.value))} className={inputCls} />
             </div>
+            <Link
+              to="/admin/alerts"
+              className="py-3 px-4 rounded-2xl bg-sky-500/15 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-400/35 font-extrabold text-xs inline-flex items-center justify-center gap-2 transition"
+            >
+              <Send className="w-4 h-4" /> {t('Configure Telegram Bot Alerts')} →
+            </Link>
           </div>
 
           <ImagePicker
@@ -155,7 +172,7 @@ export function AdminBakongSection() {
           <BakongQrCard
             amountCents={2500}
             reference="PREVIEW"
-            previewSettings={{ accountId, merchantName, merchantCity, bankName, phoneNumber, khrRate, qrImage }}
+            previewSettings={{ accountId, merchantName, merchantCity, bankName, phoneNumber, telegramUsername, khrRate, qrImage }}
           />
         </div>
       </div>

@@ -446,7 +446,10 @@ export const km = {
   'Cash on Pickup': 'បង់សាច់ប្រាក់',
   'Zoom': 'ពង្រីក',
   'Copy': 'ចម្លង',
-  'Copied': 'បានចម្លង'
+  'Copied': 'បានចម្លង',
+  'Club Telegram Username': 'ឈ្មោះគណនី Telegram ក្លឹប',
+  'Send Slip on Telegram': 'ផ្ញើវិក្កយបត្រតាម Telegram',
+  'Configure Telegram Bot Alerts': 'កំណត់ការជូនដំណឹង Telegram Bot'
 };
 
 export function createTranslator(lang) {

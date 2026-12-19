@@ -293,11 +293,20 @@ async function createBookingV1(ctx) {
     return { booking, payment, match, pitchName: pitch.name };
   });
 
+  const customerName = ctx.user.display_name || ctx.user.username || 'Member';
   broadcastBookingAlert({
     ...result.booking,
     pitchName: result.pitchName,
-    customerName: ctx.user.display_name || ctx.user.username || 'Member'
+    customerName
   });
+  sendTelegramAlert(
+    `🏟️ New Stadium Booking #${result.booking.id} (${result.booking.booking_code || ''})\n` +
+    `Member: ${customerName}\n` +
+    `Pitch: ${result.pitchName}\n` +
+    `Date: ${result.booking.date} · ${result.booking.start_hour}:00 (${result.booking.hours}h)\n` +
+    `Total: $${(Number(result.booking.total_cents || 0) / 100).toFixed(2)}\n` +
+    `Status: ${result.booking.status}`
+  ).catch(() => {});
 
   ctx.status = 201;
   return result;
