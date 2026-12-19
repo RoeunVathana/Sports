@@ -5,6 +5,7 @@ import {
 import { CLUB_HOURS, formatHour, minPriceCents, priceForHour, pricingSummary } from '../pricing.js';
 import { membershipDiscount, membershipTier } from '../membership.js';
 import { sendTelegramAlert } from '../telegram.js';
+import { broadcastBookingAlert } from '../booking-events.js';
 
 const pitchOut = (p) => {
   const dayPriceCents = Number(p.day_price_cents ?? p.price_per_hour_cents ?? 1000);
@@ -306,6 +307,7 @@ async function createBooking(ctx) {
   const row = await get(`SELECT b.*, p.name AS pitch_name, u.display_name AS user_name FROM bookings b
     JOIN pitches p ON p.id = b.pitch_id JOIN users u ON u.id = b.user_id WHERE b.id = ?`, booking.id);
   await sendTelegramAlert(`New booking #${row.id}\nMember: ${row.user_name}\nPitch: ${row.pitch_name}\nDate: ${row.date}\nTime: ${formatHour(row.start_hour)} - ${formatHour(row.start_hour + row.hours)}\nMember discount: ${row.discount_percent}%\nTotal: ${(row.total_cents / 100).toFixed(2)} ${process.env.CURRENCY || 'USD'}\nStatus: ${row.status}`);
+  broadcastBookingAlert(row);
   return { booking: bookingOut(row) };
 }
 

@@ -394,7 +394,11 @@ export const km = {
   'Severe Weather': 'អាកាសធាតុអាក្រក់',
   'Private Event': 'កម្មវិធីឯកជន',
   'Block Pitch Hours': 'បិទម៉ោងទីលាន',
-  'Today’s Live Schedule': 'កាលវិភាគផ្ទាល់ថ្ងៃនេះ'
+  'Today’s Live Schedule': 'កាលវិភាគផ្ទាល់ថ្ងៃនេះ',
+  'Live Booking Alerts': 'ការជូនដំណឹងកក់ទីលានផ្ទាល់',
+  'No live booking alerts yet. New bookings appear here instantly.': 'មិនទាន់មានការជូនដំណឹងកក់ថ្មីទេ។ ការកក់ថ្មីនឹងបង្ហាញនៅទីនេះភ្លាមៗ។',
+  'View All Bookings': 'មើលការកក់ទាំងអស់',
+  'New Booking': 'ការកក់ថ្មី'
 };
 
 export function createTranslator(lang) {

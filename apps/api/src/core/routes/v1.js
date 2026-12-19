@@ -6,6 +6,7 @@ import {
 import { membershipDiscount, membershipTier } from '../membership.js';
 import { paymentGateway, postDoubleEntry } from '../payment-gateway.js';
 import { notifyUser, recordAudit } from '../audit.js';
+import { broadcastBookingAlert, streamBookingAlerts } from '../booking-events.js';
 
 const VENUE_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
 const MATCH_STATUSES = ['DRAFT', 'SCHEDULED', 'CHECK_IN_OPEN', 'CHECKED_IN', 'IN_PROGRESS', 'FINISHED', 'COMPLETED', 'CANCELLED', 'WEATHER_CANCELLED', 'NO_SHOW', 'DISPUTED'];
@@ -286,7 +287,13 @@ async function createBookingV1(ctx) {
       after: { bookingCode, pitchId: pitch.id, date, startHour, hours, total, paymentMode, amountDueNow }
     }, t);
 
-    return { booking, payment, match };
+    return { booking, payment, match, pitchName: pitch.name };
+  });
+
+  broadcastBookingAlert({
+    ...result.booking,
+    pitchName: result.pitchName,
+    customerName: ctx.user.display_name || ctx.user.username || 'Member'
   });
 
   ctx.status = 201;
@@ -1706,6 +1713,7 @@ export const v1Routes = [
   route('PATCH', '/api/v1/admin/coupons/:id', updateAdminCoupon, 'staff'),
   route('DELETE', '/api/v1/admin/coupons/:id', deleteAdminCoupon, 'staff'),
   route('GET', '/api/v1/admin/reports', getAdminReports, 'staff'),
+  route('GET', '/api/v1/admin/bookings/stream', streamBookingAlerts, 'staff'),
   route('GET', '/api/v1/community/posts', listCommunityPosts),
   route('POST', '/api/v1/community/posts', createCommunityPost, 'user'),
   route('PATCH', '/api/v1/community/posts/:id', updateCommunityPost, 'user'),

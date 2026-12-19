@@ -51,10 +51,11 @@ const SIDEBAR_SECTIONS = [
 ];
 
 export function AdminShell({ children, search = '', onSearchChange }) {
-  const { me, isAdmin, heroCoverUrl, logout, lang, toggleLang, t } = useApp();
+  const { me, isAdmin, heroCoverUrl, logout, lang, toggleLang, t, bookingAlerts, unreadAlertCount, markBookingAlertsRead } = useApp();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [mobileNav, setMobileNav] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
 
   const linkCls = ({ isActive }) =>
     `flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
@@ -203,10 +204,76 @@ export function AdminShell({ children, search = '', onSearchChange }) {
             >
               {lang === 'km' ? 'EN' : 'ខ្មែរ'}
             </button>
-            <Link to="/admin/disputes" className="relative w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 hover:border-emerald-400/60 grid place-items-center transition" title="Disputes & Alerts">
-              <Bell className="w-4 h-4 text-slate-300" />
-              <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#070c19]" />
-            </Link>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !alertsOpen;
+                  setAlertsOpen(next);
+                  if (next && unreadAlertCount > 0) markBookingAlertsRead();
+                }}
+                className="relative w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 hover:border-emerald-400/60 grid place-items-center transition"
+                title={t('Live Booking Alerts')}
+              >
+                <Bell className={`w-4 h-4 ${unreadAlertCount > 0 ? 'text-emerald-300' : 'text-slate-300'}`} />
+                {unreadAlertCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black grid place-items-center ring-2 ring-[#070c19] animate-pulse">
+                    {unreadAlertCount}
+                  </span>
+                ) : (
+                  <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-emerald-400/60 ring-2 ring-[#070c19]" />
+                )}
+              </button>
+
+              {alertsOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0c1426] border border-slate-700/80 shadow-2xl z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      {t('Live Booking Alerts')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAlertsOpen(false)}
+                      className="text-xs text-slate-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-800/70">
+                    {bookingAlerts.length === 0 ? (
+                      <div className="p-5 text-center text-xs text-slate-400">
+                        {t('No live booking alerts yet. New bookings appear here instantly.')}
+                      </div>
+                    ) : (
+                      bookingAlerts.map((a, idx) => (
+                        <Link
+                          key={`${a.id}-${idx}`}
+                          to="/admin/bookings"
+                          onClick={() => setAlertsOpen(false)}
+                          className="block px-4 py-3 hover:bg-white/[0.04] transition"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-black text-white">#{a.id} · {a.customerName}</span>
+                            <span className="font-black text-emerald-400 tabular">${(Number(a.totalCents || 0) / 100).toFixed(2)}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            {a.pitchName} · {a.date} · {a.startHour}:00 ({a.hours}h)
+                          </div>
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                  <Link
+                    to="/admin/bookings"
+                    onClick={() => setAlertsOpen(false)}
+                    className="block px-4 py-2.5 text-center text-xs font-extrabold text-emerald-300 bg-white/[0.03] hover:bg-emerald-500/15 border-t border-slate-800 transition"
+                  >
+                    {t('View All Bookings')} →
+                  </Link>
+                </div>
+              )}
+            </div>
             <Link to="/profile" className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-white/[0.05] border border-white/10 hover:border-emerald-400/60 transition">
               <span className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-400 text-white font-black text-xs grid place-items-center">
                 {(me?.displayName || 'A')[0].toUpperCase()}

@@ -175,6 +175,7 @@ export function AppProvider({ children }) {
   const [lang, setLangState] = useState(() => {
     try { return localStorage.getItem('sunny_lang') === 'km' ? 'km' : 'en'; } catch { return 'en'; }
   });
+  const [bookingAlerts, setBookingAlerts] = useState([]);
 
   const openDialog = useCallback((opts) => new Promise((resolve) => {
     dialogResolveRef.current = resolve;
@@ -289,6 +290,45 @@ export function AppProvider({ children }) {
 
   const isStaff = Boolean(me && ['staff', 'admin', 'owner', 'dev'].includes(me.role));
   const isAdmin = Boolean(me && ['admin', 'owner', 'dev'].includes(me.role));
+
+  useEffect(() => {
+    if (!isStaff || typeof EventSource === 'undefined') return undefined;
+    const es = new EventSource('/api/v1/admin/bookings/stream');
+    es.addEventListener('booking', (evt) => {
+      try {
+        const b = JSON.parse(evt.data);
+        setBookingAlerts((prev) => [{ ...b, read: false }, ...prev].slice(0, 25));
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ac = new AudioCtx();
+            const now = ac.currentTime;
+            [[880, 0, 0.12], [1174.66, 0.11, 0.18]].forEach(([freq, offset, dur]) => {
+              const osc = ac.createOscillator();
+              const gain = ac.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + offset);
+              gain.gain.setValueAtTime(0.06, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+              osc.connect(gain);
+              gain.connect(ac.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur);
+            });
+          }
+        } catch { /* ignore audio autoplay restrictions */ }
+        const total = (Number(b.totalCents || 0) / 100).toFixed(2);
+        addToast(`🔔 ${t('New Booking')} #${b.id}: ${b.customerName} · ${b.date} ($${total})`, 'success');
+      } catch { /* ignore */ }
+    });
+    return () => es.close();
+  }, [isStaff, addToast, t]);
+
+  const unreadAlertCount = bookingAlerts.filter((a) => !a.read).length;
+  const markBookingAlertsRead = useCallback(() => {
+    setBookingAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
+  }, []);
+  const clearBookingAlerts = useCallback(() => setBookingAlerts([]), []);
   const heroCoverUrl = config?.heroCover === 'NONE'
     ? null
     : (config?.heroCover || '/assets/stadium-hero.jpg');
@@ -297,6 +337,7 @@ export function AppProvider({ children }) {
     <AppContext.Provider value={{
       config, heroCoverUrl, refreshConfig, me, setMe, cart, setCart, loading, cartOpen, setCartOpen,
       toasts, addToast, dismissToast, refreshMe, refreshCart, logout, isStaff, isAdmin,
+      bookingAlerts, unreadAlertCount, markBookingAlertsRead, clearBookingAlerts,
       lang, setLang, toggleLang, t, confirmDialog, promptDialog, alertDialog
     }}>
       {children}
