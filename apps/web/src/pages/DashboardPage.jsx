@@ -979,13 +979,13 @@ export function DashboardPage() {
                   {/* Change Due / Remaining Banner */}
                   {changeDue > 0 && (
                     <div className="p-2 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-between text-xs font-black text-amber-300">
-                      <span>CHANGE DUE</span>
+                      <span>{t('CHANGE DUE')}</span>
                       <span className="tabular">{money(changeDue)} ({fmtKhr(changeDue)})</span>
                     </div>
                   )}
                   {remainingDue > 0 && (
                     <div className="p-2 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-between text-xs font-black text-red-300">
-                      <span>STILL OWED</span>
+                      <span>{t('STILL OWED')}</span>
                       <span className="tabular">{money(remainingDue)}</span>
                     </div>
                   )}
@@ -1083,14 +1083,14 @@ export function DashboardPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-2xl bg-[#081020] border border-white/10">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Today Gross Sales</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{t('Today Gross Sales')}</div>
                   <div className="text-2xl font-black text-emerald-400 tabular mt-0.5">{money(todayRevenueCents)}</div>
                   <div className="text-[10px] text-slate-400 tabular">{fmtKhr(todayRevenueCents)}</div>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-[#081020] border border-white/10">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Tickets Closed</div>
+                  <div className="text-[10px] font-bold uppercase text-slate-400">{t('Tickets Closed')}</div>
                   <div className="text-2xl font-black text-white tabular mt-0.5">{todayOrders.length}</div>
-                  <div className="text-[10px] text-emerald-300 font-bold">Shift Open</div>
+                  <div className="text-[10px] text-emerald-300 font-bold">{t('Shift Open')}</div>
                 </div>
               </div>
 
@@ -1238,7 +1238,7 @@ export function DashboardPage() {
               {/* Paid Header Banner */}
               <div className="bg-gradient-to-r from-emerald-500 to-teal-400 p-4 text-slate-950 text-center">
                 <CheckCircle2 className="w-10 h-10 mx-auto mb-1" />
-                <h2 className="text-lg font-black uppercase tracking-wider">Payment Successful</h2>
+                <h2 className="text-lg font-black uppercase tracking-wider">{t('Payment Successful')}</h2>
                 <p className="text-xs font-bold opacity-85">Receipt #{receiptModal.id} · {receiptModal.payMethod} · {receiptModal.serviceMode}</p>
               </div>
 
@@ -1279,16 +1279,16 @@ export function DashboardPage() {
                     </div>
                   )}
                   <div className="flex justify-between text-base font-black pt-1">
-                    <span>TOTAL</span>
+                    <span>{t('TOTAL')}</span>
                     <span className="tabular">{money(receiptModal.totalCents)}</span>
                   </div>
                   <div className="flex justify-between text-[11px] text-slate-500">
-                    <span>KHR Equivalent</span>
+                    <span>{t('KHR Equivalent')}</span>
                     <span className="tabular font-bold">{fmtKhr(receiptModal.totalCents)}</span>
                   </div>
                   {receiptModal.changeDue > 0 && (
                     <div className="flex justify-between text-xs font-black text-amber-700 pt-1 border-t border-dashed border-slate-300">
-                      <span>CHANGE DUE</span>
+                      <span>{t('CHANGE DUE')}</span>
                       <span className="tabular">{money(receiptModal.changeDue)}</span>
                     </div>
                   )}
@@ -1391,7 +1391,7 @@ export function DashboardPage() {
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm grid place-items-center p-4" onClick={() => setHistoryOpen(false)}>
             <div className="w-full max-w-lg rounded-3xl bg-[#0d172a] border border-slate-700 p-6 space-y-4 shadow-2xl max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-black">Recent POS Sales</h2>
+                <h2 className="text-xl font-black">{t('Recent POS Sales')}</h2>
                 <button type="button" onClick={() => setHistoryOpen(false)} className="w-8 h-8 rounded-full bg-slate-800 grid place-items-center"><X className="w-4 h-4" /></button>
               </div>
               <div className="overflow-y-auto space-y-2.5">

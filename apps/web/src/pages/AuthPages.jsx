@@ -183,7 +183,7 @@ export function LoginPage() {
           {mode === 'password' ? (
             <>
               <div>
-                <label className={LABEL_CLS}>Email, Phone or Username</label>
+                <label className={LABEL_CLS}>{t('Email, Phone or Username')}</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input required value={emailOrUsername} onChange={(e) => setEmailOrUsername(e.target.value)} placeholder="admin, fan, email or +855..." className={INPUT_ICON_CLS} />
@@ -197,7 +197,7 @@ export function LoginPage() {
           ) : (
             <div className="space-y-4">
               <div>
-                <label className={LABEL_CLS}>Email or Phone</label>
+                <label className={LABEL_CLS}>{t('Email or Phone')}</label>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
                     <Mail className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -213,8 +213,8 @@ export function LoginPage() {
 
               <div className="p-4 rounded-2xl bg-[#091326] border border-slate-800/90 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">6-Digit OTP Code</label>
-                  {otpSent && <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Sent</span>}
+                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">{t('6-Digit OTP Code')}</label>
+                  {otpSent && <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> {t('Sent')}</span>}
                 </div>
                 <OtpPinInput value={otpCode} onChange={setOtpCode} />
               </div>
@@ -328,14 +328,14 @@ export function RegisterPage() {
         <form onSubmit={submit} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className={LABEL_CLS}>Username</label>
+              <label className={LABEL_CLS}>{t('Username')}</label>
               <div className="relative">
                 <User className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="sunnyfan" className={INPUT_ICON_CLS} />
               </div>
             </div>
             <div>
-              <label className={LABEL_CLS}>Display Name</label>
+              <label className={LABEL_CLS}>{t('Display Name')}</label>
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className={INPUT_CLS} />
             </div>
           </div>
@@ -360,8 +360,8 @@ export function RegisterPage() {
           {(otpSent || otpCode) && (
             <div className="p-4 rounded-2xl bg-[#091326] border border-emerald-500/35 space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">6-Digit OTP Verification</label>
-                <span className="text-[11px] text-slate-400">Optional</span>
+                <label className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">{t('6-Digit OTP Verification')}</label>
+                <span className="text-[11px] text-slate-400">{t('Optional')}</span>
               </div>
               <OtpPinInput value={otpCode} onChange={setOtpCode} />
             </div>
@@ -369,7 +369,7 @@ export function RegisterPage() {
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className={LABEL_CLS}>Favorite Club</label>
+              <label className={LABEL_CLS}>{t('Favorite Club')}</label>
               <div className="relative">
                 <Shield className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite club / team (optional)')} className={INPUT_ICON_CLS} />
