@@ -6,6 +6,7 @@ import { api, money, hourLabel, isoDate, fmtDate } from '../lib/api.js';
 import { printReceipt } from '../lib/print.js';
 import { MiniPitch } from '../components/MiniPitch.jsx';
 import { isImageSrc } from '../components/ImagePicker.jsx';
+import { BakongQrCard } from '../components/BakongQrCard.jsx';
 
 export function StadiumPage() {
   const { me, cart, setCart, addToast, t } = useApp();
@@ -16,6 +17,7 @@ export function StadiumPage() {
   const [date, setDate] = useState(isoDate());
   const [slots, setSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [payMethod, setPayMethod] = useState('bakong'); // 'bakong' | 'cash'
   const [hours, setHours] = useState(1);
   const [note, setNote] = useState('');
   const [paymentMode, setPaymentMode] = useState('FULL');
@@ -493,6 +495,38 @@ export function StadiumPage() {
             {balanceDue > 0 && <div className="flex justify-between text-xs"><span className="text-slate-400">Remaining at check-in</span><span className="tabular text-amber-300 font-bold">{money(balanceDue)}</span></div>}
             <div className="flex justify-between text-xs"><span className="text-slate-400">Shop gear ({cart?.count || 0})</span><Link to="/cart" className="text-emerald-400 font-bold tabular hover:underline">{money(shopCost)}</Link></div>
           </div>
+
+          {selectedSlot && dueNow > 0 && (
+            <div className="space-y-3 pt-2 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('bakong')}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    payMethod === 'bakong'
+                      ? 'bg-rose-500 text-white border-rose-400'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {t('Bakong KHQR')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('cash')}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    payMethod === 'cash'
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {t('Pay at Stadium')}
+                </button>
+              </div>
+              {payMethod === 'bakong' && (
+                <BakongQrCard amountCents={dueNow} reference={`PITCH-${selectedPitch?.id || 1}`} compact />
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             {!activeHold && selectedSlot && (

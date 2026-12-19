@@ -424,7 +424,29 @@ export const km = {
   'Resend API Key': 'លេខសម្ងាត់ Resend API Key',
   'Sender Email (From)': 'អ៊ីមែលអ្នកផ្ញើ (From)',
   'Booking Alert Recipient Email (To)': 'អ៊ីមែលទទួលការជូនដំណឹងកក់ (To)',
-  'Send Test Email': 'ផ្ញើអ៊ីមែលសាកល្បង'
+  'Send Test Email': 'ផ្ញើអ៊ីមែលសាកល្បង',
+  'Bakong KHQR': 'បង់ប្រាក់ Bakong KHQR',
+  'Bakong Payment Account': 'គណនីទូទាត់ Bakong KHQR',
+  'Edit your Bakong Account ID, Merchant Name, or upload your bank KHQR image for Stadium Booking, Shop, and POS.': 'កែប្រែគណនី Bakong ឈ្មោះហាង ឬបង្ហោះរូបភាព KHQR សម្រាប់ការកក់ទីលាន ហាងកីឡា និង POS។',
+  'Save Bakong Account': 'រក្សាទុកគណនី Bakong',
+  'Bakong account saved!': 'បានរក្សាទុកគណនី Bakong!',
+  'Bakong Account Details': 'ព័ត៌មានគណនី Bakong',
+  'Bakong Account ID': 'លេខគណនី Bakong',
+  'Merchant Name': 'ឈ្មោះហាង / ក្លឹប',
+  'Bank Label': 'ឈ្មោះធនាគារ',
+  'Merchant City': 'ទីក្រុង',
+  'Phone Number': 'លេខទូរស័ព្ទ',
+  'Exchange Rate (1 USD → KHR)': 'អត្រាប្តូរប្រាក់ (1 USD → KHR)',
+  'Live KHQR Preview': 'មើលគំរូ KHQR ផ្ទាល់',
+  'Sample $25.00 checkout shown to customers': 'គំរូការទូទាត់ $25.00 បង្ហាញដល់អតិថិជន',
+  'Scan to Pay': 'ស្កេនដើម្បីបង់ប្រាក់',
+  'Bakong Account': 'គណនី Bakong',
+  'Bakong Account ID copied!': 'បានចម្លងគណនី Bakong!',
+  'Pay at Stadium': 'បង់នៅទីលាន',
+  'Cash on Pickup': 'បង់សាច់ប្រាក់',
+  'Zoom': 'ពង្រីក',
+  'Copy': 'ចម្លង',
+  'Copied': 'បានចម្លង'
 };
 
 export function createTranslator(lang) {

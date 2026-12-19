@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Radio, ShoppingBag, MapPin, Calendar, Package, Users, Shield,
   AlertTriangle, CheckSquare, BookOpen, FileText, CreditCard, Search,
-  Bell, ArrowUpRight, Menu, X, Trophy, Building2, Tag, Printer, Wallet, LogOut
+  Bell, ArrowUpRight, Menu, X, Trophy, Building2, Tag, Printer, Wallet, LogOut, QrCode
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 
@@ -35,7 +35,8 @@ const SIDEBAR_SECTIONS = [
     items: [
       { to: '/admin/orders', label: 'Shop Orders', icon: Package },
       { to: '/admin/products', label: 'Products', icon: ShoppingBag },
-      { to: '/admin/coupons', label: 'Discounts', icon: Tag, badge: '%', badgeTone: 'bg-orange-400 text-slate-950' }
+      { to: '/admin/coupons', label: 'Discounts', icon: Tag, badge: '%', badgeTone: 'bg-orange-400 text-slate-950' },
+      { to: '/admin/bakong', label: 'Bakong KHQR', icon: QrCode, badge: 'QR', badgeTone: 'bg-rose-500 text-white', adminOnly: true }
     ]
   },
   {

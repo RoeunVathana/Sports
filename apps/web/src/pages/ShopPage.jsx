@@ -6,6 +6,7 @@ import { api, money, fmtDate } from '../lib/api.js';
 import { printReceipt } from '../lib/print.js';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
+import { BakongQrCard } from '../components/BakongQrCard.jsx';
 
 export function ShopPage() {
   const { me, cart, setCart, addToast, t } = useApp();
@@ -92,7 +93,8 @@ export function ShopPage() {
 export function CartPage() {
   const { me, cart, setCart, addToast, t } = useApp();
   const navigate = useNavigate();
-  const [fulfillment, setFulfillment] = useState('pickup'); // 'pickup' | 'delivery'
+  const [fulfillment, setFulfillment] = useState('pickup');
+  const [payMethod, setPayMethod] = useState('bakong'); // 'bakong' | 'cash' // 'pickup' | 'delivery'
   const [contactName, setContactName] = useState(me?.displayName || '');
   const [contactPhone, setContactPhone] = useState(me?.phone || '');
   const [address, setAddress] = useState('Pickup at Sunny Stadium 9v9 Reception');
@@ -322,6 +324,36 @@ export function CartPage() {
                 <span>{t('Total')}</span>
                 <span className="tabular">{money(cart.totalCents)}</span>
               </div>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('bakong')}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    payMethod === 'bakong'
+                      ? 'bg-rose-500 text-white border-rose-400'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {t('Bakong KHQR')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('cash')}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    payMethod === 'cash'
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {t('Cash on Pickup')}
+                </button>
+              </div>
+              {payMethod === 'bakong' && (
+                <BakongQrCard amountCents={cart.totalCents} reference="SHOP" compact />
+              )}
             </div>
 
             <button

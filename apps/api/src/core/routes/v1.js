@@ -8,6 +8,7 @@ import { paymentGateway, postDoubleEntry } from '../payment-gateway.js';
 import { notifyUser, recordAudit } from '../audit.js';
 import { broadcastBookingAlert, streamBookingAlerts } from '../booking-events.js';
 import { getPublicAlertSettings, getRawAlertSettings, saveAlertSettings, sendEmailMessage } from '../alert-settings.js';
+import { buildKhqrPayload, getBakongSettings, saveBakongSettings } from '../bakong.js';
 import { sendTelegramAlert } from '../telegram.js';
 
 const VENUE_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
@@ -1712,6 +1713,61 @@ async function testAdminAlert(ctx) {
   return { ok: true, message: `Test email sent to ${to}!` };
 }
 
+async function getBakongConfig() {
+  const settings = await getBakongSettings();
+  return { bakong: settings };
+}
+
+async function generateBakongQr(ctx) {
+  const settings = await getBakongSettings();
+  const amountCents = Math.max(0, Math.round(Number(ctx.body?.amountCents ?? 0)));
+  const amountUsd = Number((amountCents / 100).toFixed(2));
+  const amountKhr = Math.round(amountUsd * (settings.khrRate || 4100));
+  const reference = optionalText(ctx.body?.reference, 'Reference', { max: 32 });
+  const { payload, md5 } = buildKhqrPayload({
+    accountId: settings.accountId,
+    merchantName: settings.merchantName,
+    merchantCity: settings.merchantCity,
+    amountUsd,
+    billNumber: reference
+  });
+  return {
+    bakong: settings,
+    payload,
+    md5,
+    amountCents,
+    amountUsd,
+    amountKhr,
+    reference
+  };
+}
+
+async function getAdminBakongSettings(ctx) {
+  requireRole(ctx.user, 'admin');
+  return { settings: await getBakongSettings() };
+}
+
+async function updateAdminBakongSettings(ctx) {
+  requireRole(ctx.user, 'admin');
+  const settings = await saveBakongSettings(ctx.body || {}, ctx.user.id);
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'site_settings',
+    entityId: 'bakong_settings',
+    action: 'bakong.settings.updated',
+    after: {
+      enabled: settings.enabled,
+      accountId: settings.accountId,
+      merchantName: settings.merchantName,
+      bankName: settings.bankName,
+      khrRate: settings.khrRate,
+      hasQrImage: Boolean(settings.qrImage)
+    }
+  });
+  return { settings };
+}
+
 export const v1Routes = [
   route('GET', '/api/v1/venues', listVenues),
   route('GET', '/api/v1/venues/:id', getVenue),
@@ -1763,6 +1819,10 @@ export const v1Routes = [
   route('GET', '/api/v1/admin/alerts/settings', getAdminAlertSettings, 'admin'),
   route('PATCH', '/api/v1/admin/alerts/settings', updateAdminAlertSettings, 'admin'),
   route('POST', '/api/v1/admin/alerts/test', testAdminAlert, 'admin'),
+  route('GET', '/api/v1/bakong/config', getBakongConfig),
+  route('POST', '/api/v1/bakong/qr', generateBakongQr),
+  route('GET', '/api/v1/admin/bakong/settings', getAdminBakongSettings, 'admin'),
+  route('PATCH', '/api/v1/admin/bakong/settings', updateAdminBakongSettings, 'admin'),
   route('GET', '/api/v1/community/posts', listCommunityPosts),
   route('POST', '/api/v1/community/posts', createCommunityPost, 'user'),
   route('PATCH', '/api/v1/community/posts/:id', updateCommunityPost, 'user'),

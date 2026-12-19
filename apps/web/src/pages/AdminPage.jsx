@@ -14,6 +14,7 @@ import { FriendlyResultsSection } from '../components/FriendlyResultsSection.jsx
 import { AdminReportsSection } from '../components/AdminReportsSection.jsx';
 import { AdminFinanceSection } from '../components/AdminFinanceSection.jsx';
 import { AdminAlertsSection } from '../components/AdminAlertsSection.jsx';
+import { AdminBakongSection } from '../components/AdminBakongSection.jsx';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { PitchHoursManagerModal } from '../components/PitchHoursManagerModal.jsx';
 
@@ -839,6 +840,8 @@ export function AdminPage() {
         <AdminFinanceSection />
       ) : tab === 'alerts' ? (
         <AdminAlertsSection />
+      ) : tab === 'bakong' ? (
+        <AdminBakongSection />
       ) : tab === 'coupons' ? (
         <div className="space-y-5">
           <form
