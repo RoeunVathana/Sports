@@ -19,6 +19,22 @@ services:
         fromDatabase:
           name: sunny-sport-db
           property: connectionString
+      - key: INFOBIP_BASE_URL
+        sync: false
+      - key: INFOBIP_API_KEY
+        sync: false
+      - key: INFOBIP_SENDER
+        value: SunnyClub
+      - key: RESEND_API_KEY
+        sync: false
+      - key: OTP_EMAIL_FROM
+        value: Sunny Sport Club <onboarding@resend.dev>
+      - key: OTP_TEST_MODE
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
 
 databases:
   - name: sunny-sport-db
