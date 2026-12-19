@@ -387,7 +387,14 @@ export const km = {
   'Store Cart': 'កន្ត្រកទំនិញហាង',
   'Store Checkout': 'ទូទាត់ប្រាក់ហាងកីឡា',
   'Add More From Store': 'បន្ថែមទំនិញពីហាង',
-  'My Store Orders': 'ការបញ្ជាទិញរបស់ខ្ញុំ'
+  'My Store Orders': 'ការបញ្ជាទិញរបស់ខ្ញុំ',
+  'Booking not found for that QR / ID.': 'រកមិនឃើញការកក់សម្រាប់ QR / លេខសម្គាល់នេះទេ។',
+  'Signed out': 'បានចាកចេញពីគណនី',
+  'Maintenance': 'ជួសជុល / ថែទាំ',
+  'Severe Weather': 'អាកាសធាតុអាក្រក់',
+  'Private Event': 'កម្មវិធីឯកជន',
+  'Block Pitch Hours': 'បិទម៉ោងទីលាន',
+  'Today’s Live Schedule': 'កាលវិភាគផ្ទាល់ថ្ងៃនេះ'
 };
 
 export function createTranslator(lang) {

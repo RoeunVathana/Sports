@@ -945,9 +945,9 @@ export function AdminPage() {
                   {(data.pitches || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
                 <select name="kind" className="rounded-xl bg-[#131b2e] border border-slate-700 px-3 py-2 text-sm">
-                  <option value="MAINTENANCE">Maintenance</option>
-                  <option value="WEATHER">Severe Weather</option>
-                  <option value="PRIVATE_EVENT">Private Event</option>
+                  <option value="MAINTENANCE">{t('Maintenance')}</option>
+                  <option value="WEATHER">{t('Severe Weather')}</option>
+                  <option value="PRIVATE_EVENT">{t('Private Event')}</option>
                 </select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -956,13 +956,13 @@ export function AdminPage() {
                 <input name="endHour" type="number" min="9" max="21" defaultValue="16" className="rounded-xl bg-[#131b2e] border border-slate-700 px-2.5 py-2 text-xs" />
               </div>
               <input name="reason" placeholder="Reason (e.g. turf grooming / heavy rain)" className="w-full rounded-xl bg-[#131b2e] border border-slate-700 px-3 py-2 text-sm" />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-[#ff6b2c] text-white font-extrabold text-xs">Block Pitch Hours</button>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-[#ff6b2c] text-white font-extrabold text-xs">{t('Block Pitch Hours')}</button>
             </form>
           </div>
 
           <div className="p-5 rounded-3xl bg-[#0d1322] border border-slate-800 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="font-extrabold text-base">Today’s Live Schedule ({data.date})</h3>
+              <h3 className="font-extrabold text-base">{t('Today’s Live Schedule')} ({data.date})</h3>
               <div className="flex items-center gap-2 text-[11px] font-bold">
                 <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">{data.bookings?.length || 0} Bookings</span>
                 <span className="px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">{data.holds?.length || 0} Holds</span>
