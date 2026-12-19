@@ -157,37 +157,37 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <div className="p-6 rounded-3xl bg-[#0f192d] border border-slate-800 flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-4 min-w-0 flex-1">
+      <div className="p-5 sm:p-6 rounded-3xl bg-[#0f192d] border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
           {me.avatar ? (
-            <img src={me.avatar} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-emerald-400/60 shrink-0" />
+            <img src={me.avatar} alt="" className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-emerald-400/60 shrink-0" />
           ) : (
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-2xl grid place-items-center shrink-0">
               {(me.displayName || me.username)[0].toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-black truncate max-w-full">{me.displayName}</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300">{me.role}</span>
+              <h1 className="text-xl sm:text-2xl font-black truncate max-w-full">{me.displayName}</h1>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-500/20 text-emerald-300 shrink-0">{me.role}</span>
               {me.phoneVerifiedAt && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 inline-flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 inline-flex items-center gap-1 shrink-0">
                   <CheckCircle2 className="w-3.5 h-3.5" /> {t('Phone Verified')}
                 </span>
               )}
-              {me.membership && <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">{me.membership.name} · {me.membership.discountPercent}% off</span>}
+              {me.membership && <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 shrink-0">{me.membership.name} · {me.membership.discountPercent}% off</span>}
             </div>
-            <p className="text-sm text-slate-400 break-all">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
+            <p className="text-xs sm:text-sm text-slate-400 truncate mt-0.5">@{me.username}{me.email ? ` · ${me.email}` : ''}{me.phone ? ` · ${me.phone}` : ''}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {isStaff && <Link to="/admin" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">{t('Open Admin Panel')}</Link>}
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          {isStaff && <Link to="/admin" className="px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm whitespace-nowrap">{t('Open Admin Panel')}</Link>}
           <button
             type="button"
             onClick={async () => { await logout(); navigate('/'); }}
             title={t('Sign out')}
             aria-label={t('Sign out')}
-            className="w-10 h-10 rounded-full bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700/80 grid place-items-center transition"
+            className="w-10 h-10 rounded-full bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700/80 grid place-items-center transition shrink-0"
           >
             <LogOut className="w-4 h-4" />
           </button>
