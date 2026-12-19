@@ -35,7 +35,7 @@ async function registerOtpRequest(ctx) {
   const phone = normalizePhone(ctx.body.phone);
   const exists = await get('SELECT 1 FROM users WHERE phone = ?', phone);
   if (exists) throw new ApiError(409, 'This phone number is already registered.');
-  const otp = await requestOtp({ phone, purpose: 'register' });
+  const otp = await requestOtp({ phone, purpose: 'verify' });
   return { phone, ...otp };
 }
 
@@ -56,7 +56,7 @@ async function register(ctx) {
 
   let phoneVerifiedAt = null;
   if (phone && ctx.body.otpCode !== undefined && String(ctx.body.otpCode).trim() !== '') {
-    await verifyOtp({ phone, purpose: 'register', code: ctx.body.otpCode });
+    await verifyOtp({ phone, purpose: 'verify', code: ctx.body.otpCode });
     phoneVerifiedAt = new Date().toISOString();
   }
 
