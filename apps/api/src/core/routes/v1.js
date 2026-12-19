@@ -1793,15 +1793,15 @@ async function getLiveMatch() {
   if (fr) {
     return {
       liveMatch: {
-        homeTeamId: fr.home_team_id || null,
-        homeTeamName: fr.home_team_name || 'Home Team',
-        homeTeamLogo: fr.home_team_logo || '⚽',
-        awayTeamId: fr.away_team_id || null,
-        awayTeamName: fr.away_team_name || 'Away Team',
-        awayTeamLogo: fr.away_team_logo || '🛡️',
+        homeTeamId: null,
+        homeTeamName: fr.home_team || 'Home Team',
+        homeTeamLogo: fr.home_logo || '⚽',
+        awayTeamId: null,
+        awayTeamName: fr.away_team || 'Away Team',
+        awayTeamLogo: fr.away_logo || '🛡️',
         homeScore: Number(fr.home_score ?? 0),
         awayScore: Number(fr.away_score ?? 0),
-        status: 'LIVE',
+        status: fr.status || 'LIVE',
         pitchName: fr.pitch_name || 'Sunny Stadium 9v9',
         timeLabel: fr.match_time || 'Playing Now'
       }
