@@ -186,24 +186,39 @@ export function ProfilePage() {
 
       {/* Edit Profile & Phone OTP Verification */}
       <div className="grid md:grid-cols-2 gap-6">
-        <form onSubmit={save} className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-4">
-          <h2 className="text-lg font-extrabold">{t('Edit Profile')}</h2>
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite football club')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          <div className="grid grid-cols-2 gap-3">
-            <input value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="Telegram @username" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-            <input value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="Facebook name/link" className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+        <form onSubmit={save} className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0b1426] border border-slate-800/90 shadow-xl space-y-5">
+          <h2 className="text-xl font-black">{t('Edit Profile')}</h2>
+          <div>
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">{t('Display name')}</label>
+            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name')} className="w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
           </div>
-          <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t('Short bio')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+          <div>
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">{t('Favorite football club')}</label>
+            <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite football club')} className="w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Telegram</label>
+              <input value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@username" className="w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
+            </div>
+            <div>
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Facebook</label>
+              <input value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="Facebook name or link" className="w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">{t('Short bio')}</label>
+            <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t('Short bio')} className="w-full rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
+          </div>
           <ImagePicker label={t('Profile Photo')} value={avatar} onChange={setAvatar} fallback="🧑" aspect="1:1" />
-          <button disabled={saving} type="submit" className="px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-sm">
+          <button disabled={saving} type="submit" className="w-full sm:w-auto px-6 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-glow transition">
             {saving ? t('Saving…') : t('Save Profile')}
           </button>
         </form>
 
         <div className="space-y-6">
           {/* Email & Phone Send OTP Card */}
-          <form onSubmit={verifyOtp} className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3.5">
+          <form onSubmit={verifyOtp} className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#101c33] to-[#0b1426] border border-slate-800/90 shadow-xl space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 {otpChannel === 'email' ? <Mail className="w-4 h-4 text-sky-400" /> : <Phone className="w-4 h-4 text-sky-400" />}
@@ -215,18 +230,18 @@ export function ProfilePage() {
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+            <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#091224] border border-slate-800">
               <button
                 type="button"
                 onClick={() => { setOtpChannel('phone'); setOtpSent(false); setDevCode(''); setOtpCode(''); }}
-                className={`py-1.5 rounded-lg text-xs font-extrabold transition ${otpChannel === 'phone' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+                className={`py-2 rounded-xl text-xs font-extrabold transition ${otpChannel === 'phone' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
               >
                 {t('Phone')}
               </button>
               <button
                 type="button"
                 onClick={() => { setOtpChannel('email'); setOtpSent(false); setDevCode(''); setOtpCode(''); }}
-                className={`py-1.5 rounded-lg text-xs font-extrabold transition ${otpChannel === 'email' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+                className={`py-2 rounded-xl text-xs font-extrabold transition ${otpChannel === 'email' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
               >
                 {t('Email')}
               </button>
@@ -236,30 +251,30 @@ export function ProfilePage() {
                 ? t('Enter your email address and click Send OTP to verify or update your email.')
                 : t('Enter your phone number in international format (e.g. +85512345678) and click Send OTP.')}
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               {otpChannel === 'email' ? (
-                <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} placeholder="you@example.com" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+                <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} placeholder="you@example.com" className="flex-1 rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20 transition" />
               ) : (
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-2xl bg-[#091224] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20 transition" />
               )}
               <button
                 type="button"
                 disabled={otpBusy || !(otpChannel === 'email' ? emailInput.trim() : phone.trim())}
                 onClick={sendOtp}
-                className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50"
+                className="px-4 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50 transition"
               >
                 {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
               </button>
             </div>
             {devCode && (
-              <div className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
-                {t('Test OTP Code')}: <span className="font-mono text-sm text-white">{devCode}</span>
+              <div className="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-200 font-bold">
+                {t('Test OTP Code')}: <span className="font-mono text-sm text-white ml-1">{devCode}</span>
               </div>
             )}
             {(otpSent || otpCode) && (
-              <div className="flex gap-2">
-                <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className="flex-1 rounded-xl bg-slate-900 border border-emerald-500/50 px-3.5 py-2.5 text-sm font-mono tracking-widest" />
-                <button disabled={otpBusy} type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap">
+              <div className="flex gap-2.5">
+                <input required value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code')} maxLength={6} className="flex-1 rounded-2xl bg-[#091224] border border-emerald-500/50 px-4 py-3 text-sm font-mono tracking-widest text-white outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition" />
+                <button disabled={otpBusy} type="submit" className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
                   {t('Verify OTP')}
                 </button>
               </div>
