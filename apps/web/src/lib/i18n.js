@@ -398,7 +398,15 @@ export const km = {
   'Live Booking Alerts': 'ការជូនដំណឹងកក់ទីលានផ្ទាល់',
   'No live booking alerts yet. New bookings appear here instantly.': 'មិនទាន់មានការជូនដំណឹងកក់ថ្មីទេ។ ការកក់ថ្មីនឹងបង្ហាញនៅទីនេះភ្លាមៗ។',
   'View All Bookings': 'មើលការកក់ទាំងអស់',
-  'New Booking': 'ការកក់ថ្មី'
+  'New Booking': 'ការកក់ថ្មី',
+  'Playing Now': 'កំពុងលេងឥឡូវ',
+  'Next Match': 'ការប្រកួតបន្ទាប់',
+  'Pitch Status': 'ស្ថានភាពទីលាន',
+  'No Match Playing Now': 'មិនទាន់មានការប្រកួតកំពុងលេង',
+  'Active Pitch(es)': 'ទីលានកំពុងបើក',
+  'Club Summary': 'សង្ខេបក្លឹប',
+  'Gear Items': 'សម្ភារៈកីឡា',
+  'Revenue': 'ចំណូល'
 };
 
 export function createTranslator(lang) {

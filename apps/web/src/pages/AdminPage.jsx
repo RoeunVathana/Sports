@@ -491,43 +491,91 @@ export function AdminPage() {
                   {t('Stadium 9v9 · Live Control Center')}
                 </div>
 
-                <div className="flex items-center justify-center gap-4 sm:gap-7 flex-wrap">
-                  {/* Left: Official Club Logo + Sunny 9v9 */}
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-emerald-400/60 p-1.5 shadow-[0_0_25px_rgba(16,185,129,0.35)] backdrop-blur shrink-0">
-                      <img src="/icons/club-logo.png" alt="Sunny 9v9 Logo" className="w-full h-full object-contain rounded-xl" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-2xl sm:text-3xl font-black text-white drop-shadow">Sunny 9v9</div>
-                      <div className="text-xs font-semibold text-emerald-200">{data.metrics?.activePitches ?? data.stats.pitches} Active Pitch(es)</div>
-                    </div>
-                  </div>
+                {(() => {
+                  const now = new Date();
+                  const todayStr = isoDate(now);
+                  const curHour = now.getHours();
+                  const activeBookings = (data.bookings || []).filter((b) => b.status !== 'cancelled');
+                  const playingNow = activeBookings.find(
+                    (b) => b.date === todayStr && Number(b.startHour) <= curHour && Number(b.startHour) + Number(b.hours || 1) > curHour
+                  );
+                  const nextMatch = !playingNow
+                    ? activeBookings
+                        .filter((b) => b.date === todayStr && Number(b.startHour) >= curHour)
+                        .sort((a, b) => Number(a.startHour) - Number(b.startHour))[0]
+                    : null;
+                  const liveMatch = playingNow || nextMatch;
 
-                  {/* Center Live Scoreboard Pill */}
-                  <div className="px-5 py-2.5 rounded-2xl bg-[#070b14]/85 border border-emerald-400/40 backdrop-blur-md shadow-xl flex items-center gap-4">
-                    <span className="text-3xl font-black text-indigo-400 tabular">{data.stats.bookings}</span>
-                    <div className="text-center">
-                      <div className="text-xs font-black text-emerald-400 tabular">{money(data.stats.revenueCents)}</div>
-                      <div className="text-[10px] text-slate-300 uppercase font-bold">Revenue</div>
-                    </div>
-                    <span className="text-3xl font-black text-emerald-400 tabular">{data.stats.orders}</span>
-                  </div>
+                  return (
+                    <div className="flex items-center justify-center gap-4 sm:gap-7 flex-wrap">
+                      {/* Left: Playing Now / Pitch */}
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-emerald-400/60 p-1.5 shadow-[0_0_25px_rgba(16,185,129,0.35)] backdrop-blur shrink-0">
+                          <img src="/icons/club-logo.png" alt="Sunny 9v9 Logo" className="w-full h-full object-contain rounded-xl" />
+                        </div>
+                        <div className="text-left">
+                          <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                            {playingNow ? t('Playing Now') : nextMatch ? t('Next Match') : t('Pitch Status')}
+                          </div>
+                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow max-w-[200px] truncate">
+                            {liveMatch ? liveMatch.userName : t('No Match Playing Now')}
+                          </div>
+                          <div className="text-xs font-semibold text-emerald-200">
+                            {liveMatch ? liveMatch.pitchName : `${data.metrics?.activePitches ?? data.stats.pitches} ${t('Active Pitch(es)')}`}
+                          </div>
+                        </div>
+                      </div>
 
-                  {/* Right: Club Shop + Product/Club Badge */}
-                  <div className="flex items-center gap-3.5">
-                    <div className="text-right">
-                      <div className="text-2xl sm:text-3xl font-black text-white drop-shadow">Club Shop</div>
-                      <div className="text-xs font-semibold text-indigo-200">{data.stats.products} Gear Items</div>
+                      {/* Center Live Playing Now / Revenue Pill */}
+                      <div className="px-5 py-2.5 rounded-2xl bg-[#070b14]/85 border border-emerald-400/40 backdrop-blur-md shadow-xl flex items-center gap-4">
+                        {liveMatch ? (
+                          <>
+                            <div className="text-center">
+                              <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                                {playingNow ? `● ${t('Playing Now')}` : t('Next Match')}
+                              </div>
+                              <div className="text-lg sm:text-xl font-black text-white tabular">
+                                {hourLabel(liveMatch.startHour)} – {hourLabel(Number(liveMatch.startHour) + Number(liveMatch.hours || 1))}
+                              </div>
+                              <div className="text-[11px] text-slate-300 font-bold">
+                                {liveMatch.hours}h · {money(liveMatch.totalCents)}
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-3xl font-black text-indigo-400 tabular">{data.stats.bookings}</span>
+                            <div className="text-center">
+                              <div className="text-xs font-black text-emerald-400 tabular">{money(data.stats.revenueCents)}</div>
+                              <div className="text-[10px] text-slate-300 uppercase font-bold">{t('Revenue')}</div>
+                            </div>
+                            <span className="text-3xl font-black text-emerald-400 tabular">{data.stats.orders}</span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Right: Bookings & Club Shop Summary */}
+                      <div className="flex items-center gap-3.5">
+                        <div className="text-right">
+                          <div className="text-[11px] font-black uppercase tracking-wider text-indigo-300">{t('Club Summary')}</div>
+                          <div className="text-xl sm:text-2xl font-black text-white drop-shadow tabular">
+                            {money(data.stats.revenueCents)}
+                          </div>
+                          <div className="text-xs font-semibold text-indigo-200">
+                            {data.stats.bookings} {t('Bookings')} · {data.stats.products} {t('Gear Items')}
+                          </div>
+                        </div>
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-indigo-400/60 overflow-hidden shadow-[0_0_25px_rgba(99,102,241,0.35)] backdrop-blur grid place-items-center shrink-0">
+                          <MediaThumb
+                            value={data.products?.[0]?.image || '/icons/club-logo.png'}
+                            fallback="🛍️"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#070d19]/85 border-2 border-indigo-400/60 overflow-hidden shadow-[0_0_25px_rgba(99,102,241,0.35)] backdrop-blur grid place-items-center shrink-0">
-                      <MediaThumb
-                        value={data.products?.[0]?.image || '/icons/club-logo.png'}
-                        fallback="🛍️"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap justify-center gap-3 pt-1">
                   <Link to="/dashboard" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg transition">
