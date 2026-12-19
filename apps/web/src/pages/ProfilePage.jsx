@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Phone, Shield, UserPlus, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Shield, UserPlus, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { ImagePicker, MediaThumb } from '../components/ImagePicker.jsx';
@@ -18,8 +18,10 @@ export function ProfilePage() {
   const [facebook, setFacebook] = useState(me?.facebook || '');
   const [saving, setSaving] = useState(false);
 
-  // Phone OTP verification state
+  // Email & Phone OTP verification state
+  const [otpChannel, setOtpChannel] = useState('phone'); // 'phone' | 'email'
   const [phone, setPhone] = useState(me?.phone || '');
+  const [emailInput, setEmailInput] = useState(me?.email || '');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devCode, setDevCode] = useState('');
@@ -41,6 +43,7 @@ export function ProfilePage() {
     setTelegram(me.telegram || '');
     setFacebook(me.facebook || '');
     setPhone(me.phone || '');
+    setEmailInput(me.email || '');
   }, [me]);
 
   const loadSquads = async () => {
@@ -89,15 +92,23 @@ export function ProfilePage() {
   };
 
   const sendOtp = async () => {
-    const raw = phone.trim();
-    const formatted = raw.startsWith('+') ? raw : `+${raw}`;
     setOtpBusy(true);
     try {
-      const res = await api('/api/auth/phone/request', { method: 'POST', body: { phone: formatted } });
-      setPhone(formatted);
-      setOtpSent(true);
-      setDevCode(res.devCode || '');
-      addToast(res.message || 'OTP sent!', 'success');
+      if (otpChannel === 'email') {
+        const mail = emailInput.trim();
+        const res = await api('/api/auth/email/request', { method: 'POST', body: { email: mail } });
+        setOtpSent(true);
+        setDevCode(res.devCode || '');
+        addToast(res.message || 'OTP sent!', 'success');
+      } else {
+        const raw = phone.trim();
+        const formatted = raw.startsWith('+') ? raw : `+${raw}`;
+        const res = await api('/api/auth/phone/request', { method: 'POST', body: { phone: formatted } });
+        setPhone(formatted);
+        setOtpSent(true);
+        setDevCode(res.devCode || '');
+        addToast(res.message || 'OTP sent!', 'success');
+      }
     } catch (err) {
       addToast(err.message, 'error');
     } finally {
@@ -107,16 +118,19 @@ export function ProfilePage() {
 
   const verifyOtp = async (e) => {
     e.preventDefault();
-    const raw = phone.trim();
-    const formatted = raw.startsWith('+') ? raw : `+${raw}`;
     setOtpBusy(true);
     try {
-      const res = await api('/api/auth/phone/verify', { method: 'POST', body: { phone: formatted, code: otpCode } });
+      const res = otpChannel === 'email'
+        ? await api('/api/auth/email/verify', { method: 'POST', body: { email: emailInput.trim(), code: otpCode } })
+        : await api('/api/auth/phone/verify', {
+            method: 'POST',
+            body: { phone: phone.trim().startsWith('+') ? phone.trim() : `+${phone.trim()}`, code: otpCode }
+          });
       setMe(res.user);
       setOtpSent(false);
       setOtpCode('');
       setDevCode('');
-      addToast(t('Phone verified!'), 'success');
+      addToast(otpChannel === 'email' ? t('Email verified!') : t('Phone verified!'), 'success');
     } catch (err) {
       addToast(err.message, 'error');
     } finally {
@@ -188,23 +202,52 @@ export function ProfilePage() {
         </form>
 
         <div className="space-y-6">
-          {/* Phone & Send OTP Card */}
+          {/* Email & Phone Send OTP Card */}
           <form onSubmit={verifyOtp} className="p-6 rounded-2xl bg-[#0f192d] border border-slate-800 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-sky-400" />
-                <h2 className="text-lg font-extrabold">{t('Phone & OTP Verification')}</h2>
+                {otpChannel === 'email' ? <Mail className="w-4 h-4 text-sky-400" /> : <Phone className="w-4 h-4 text-sky-400" />}
+                <h2 className="text-lg font-extrabold">{t('Email & Phone OTP Verification')}</h2>
               </div>
-              {me.phoneVerifiedAt && (
+              {otpChannel === 'phone' && me.phoneVerifiedAt && (
                 <span className="text-xs font-bold text-emerald-400 inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> {t('Verified')}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400">{t('Enter your phone number in international format (e.g. +85512345678) and click Send OTP.')}</p>
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => { setOtpChannel('phone'); setOtpSent(false); setDevCode(''); setOtpCode(''); }}
+                className={`py-1.5 rounded-lg text-xs font-extrabold transition ${otpChannel === 'phone' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+              >
+                {t('Phone')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setOtpChannel('email'); setOtpSent(false); setDevCode(''); setOtpCode(''); }}
+                className={`py-1.5 rounded-lg text-xs font-extrabold transition ${otpChannel === 'email' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
+              >
+                {t('Email')}
+              </button>
+            </div>
+            <p className="text-xs text-slate-400">
+              {otpChannel === 'email'
+                ? t('Enter your email address and click Send OTP to verify or update your email.')
+                : t('Enter your phone number in international format (e.g. +85512345678) and click Send OTP.')}
+            </p>
             <div className="flex gap-2">
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-              <button type="button" disabled={otpBusy || !phone.trim()} onClick={sendOtp} className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
+              {otpChannel === 'email' ? (
+                <input type="email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} placeholder="you@example.com" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+              ) : (
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
+              )}
+              <button
+                type="button"
+                disabled={otpBusy || !(otpChannel === 'email' ? emailInput.trim() : phone.trim())}
+                onClick={sendOtp}
+                className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50"
+              >
                 {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
               </button>
             </div>

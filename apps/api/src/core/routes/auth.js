@@ -5,7 +5,7 @@ import {
   route, selfUser, startSession, text
 } from '../lib.js';
 import { hashPassword, randomToken, sha256, verifyPassword } from '../security.js';
-import { normalizePhone, requestOtp, verifyOtp } from '../otp.js';
+import { normalizeOtpTarget, normalizePhone, requestOtp, verifyOtp } from '../otp.js';
 import { verifyClerkSession } from '../clerk.js';
 
 export function username(value) {
@@ -32,11 +32,13 @@ function profileAvatar(value, current) {
 
 async function registerOtpRequest(ctx) {
   rateLimit(`reg-otp:${ctx.ip}`, 6, 60_000);
-  const phone = normalizePhone(ctx.body.phone);
-  const exists = await get('SELECT 1 FROM users WHERE phone = ?', phone);
-  if (exists) throw new ApiError(409, 'This phone number is already registered.');
-  const otp = await requestOtp({ phone, purpose: 'verify' });
-  return { phone, ...otp };
+  const raw = String(ctx.body.identifier || ctx.body.email || ctx.body.phone || '').trim();
+  const { target, channel } = normalizeOtpTarget(raw);
+  const exists = channel === 'email'
+    ? await get('SELECT 1 FROM users WHERE email = ?', target)
+    : await get('SELECT 1 FROM users WHERE phone = ?', target);
+  if (exists) throw new ApiError(409, `This ${channel} is already registered.`);
+  return requestOtp({ target, purpose: 'verify' });
 }
 
 async function register(ctx) {
@@ -55,9 +57,9 @@ async function register(ctx) {
   if (exists) throw new ApiError(409, 'That username, email or phone is already registered.');
 
   let phoneVerifiedAt = null;
-  if (phone && ctx.body.otpCode !== undefined && String(ctx.body.otpCode).trim() !== '') {
-    await verifyOtp({ phone, purpose: 'verify', code: ctx.body.otpCode });
-    phoneVerifiedAt = new Date().toISOString();
+  if ((mail || phone) && ctx.body.otpCode !== undefined && String(ctx.body.otpCode).trim() !== '') {
+    await verifyOtp({ target: mail || phone, purpose: 'verify', code: ctx.body.otpCode });
+    if (phone) phoneVerifiedAt = new Date().toISOString();
   }
 
   const user = await get(`INSERT INTO users (username,email,phone,phone_verified_at,password_hash,display_name,bio,favorite_club,created_at)
@@ -173,20 +175,26 @@ async function getUser(ctx) {
 
 async function otpRequest(ctx) {
   const purpose = oneOf(ctx.body.purpose, 'Purpose', ['login', 'recovery']);
-  const phone = normalizePhone(ctx.body.phone);
-  const user = await get('SELECT * FROM users WHERE phone = ? AND phone_verified_at IS NOT NULL', phone);
+  const raw = String(ctx.body.identifier || ctx.body.email || ctx.body.phone || '').trim();
+  const { target, channel } = normalizeOtpTarget(raw);
+  const user = channel === 'email'
+    ? await get('SELECT * FROM users WHERE email = ?', target)
+    : await get('SELECT * FROM users WHERE phone = ? AND phone_verified_at IS NOT NULL', target);
   if (!user || user.status !== 'active') {
-    return { message: 'If the number is linked to an account, a code has been sent.' };
+    return { channel, target, message: `If the ${channel} is linked to an account, a code has been sent.` };
   }
-  return requestOtp({ phone, purpose, userId: user.id });
+  return requestOtp({ target, purpose, userId: user.id });
 }
 
 async function otpVerify(ctx) {
   const purpose = oneOf(ctx.body.purpose, 'Purpose', ['login', 'recovery']);
   const newPassword = purpose === 'recovery' ? password(ctx.body.newPassword, 'New password') : null;
-  const { phone } = await verifyOtp({ phone: ctx.body.phone, purpose, code: ctx.body.code });
-  const user = await get('SELECT * FROM users WHERE phone = ? AND phone_verified_at IS NOT NULL', phone);
-  if (!user) throw new ApiError(400, 'This phone is not linked to an account.');
+  const raw = String(ctx.body.identifier || ctx.body.email || ctx.body.phone || '').trim();
+  const { target, channel } = await verifyOtp({ target: raw, purpose, code: ctx.body.code });
+  const user = channel === 'email'
+    ? await get('SELECT * FROM users WHERE email = ?', target)
+    : await get('SELECT * FROM users WHERE phone = ? AND phone_verified_at IS NOT NULL', target);
+  if (!user) throw new ApiError(400, `This ${channel} is not linked to an account.`);
   if (user.status !== 'active') throw new ApiError(403, 'This account is blocked. Please contact the club.');
 
   if (purpose === 'login') {
@@ -196,6 +204,21 @@ async function otpVerify(ctx) {
   await run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(newPassword), user.id);
   await run('DELETE FROM sessions WHERE user_id = ?', user.id);
   return { message: 'Password updated. You can sign in now.' };
+}
+
+async function emailRequest(ctx) {
+  const mail = email(ctx.body.email);
+  const taken = await get('SELECT 1 FROM users WHERE email = ? AND id != ?', mail, ctx.user.id);
+  if (taken) throw new ApiError(409, 'This email address is already used by another account.');
+  return requestOtp({ target: mail, purpose: 'verify', userId: ctx.user.id });
+}
+
+async function emailVerify(ctx) {
+  const { target: mail } = await verifyOtp({ target: email(ctx.body.email), purpose: 'verify', code: ctx.body.code });
+  const taken = await get('SELECT 1 FROM users WHERE email = ? AND id != ?', mail, ctx.user.id);
+  if (taken) throw new ApiError(409, 'This email address is already used by another account.');
+  await run('UPDATE users SET email = ? WHERE id = ?', mail, ctx.user.id);
+  return { user: selfUser(await get('SELECT * FROM users WHERE id = ?', ctx.user.id)) };
 }
 
 async function phoneRequest(ctx) {
@@ -268,6 +291,8 @@ export const authRoutes = [
   route('POST', '/api/auth/otp/verify', otpVerify),
   route('POST', '/api/auth/phone/request', phoneRequest, 'user'),
   route('POST', '/api/auth/phone/verify', phoneVerify, 'user'),
+  route('POST', '/api/auth/email/request', emailRequest, 'user'),
+  route('POST', '/api/auth/email/verify', emailVerify, 'user'),
   route('PATCH', '/api/me', updateProfile, 'user'),
   route('GET', '/api/users/:id', getUser)
 ];

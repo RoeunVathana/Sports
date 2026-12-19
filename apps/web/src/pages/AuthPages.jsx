@@ -58,7 +58,7 @@ export function LoginPage() {
   const [mode, setMode] = useState('password'); // 'password' | 'otp'
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
+  const [otpTarget, setOtpTarget] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devCode, setDevCode] = useState('');
@@ -73,7 +73,7 @@ export function LoginPage() {
     try {
       const data = mode === 'password'
         ? await api('/api/auth/login', { method: 'POST', body: { emailOrUsername, password } })
-        : await api('/api/auth/otp/verify', { method: 'POST', body: { phone, purpose: 'login', code: otpCode } });
+        : await api('/api/auth/otp/verify', { method: 'POST', body: { identifier: otpTarget.trim(), purpose: 'login', code: otpCode } });
       setMe(data.user);
       await refreshCart(data.user);
       addToast(`Welcome back, ${data.user.displayName}!`, 'success');
@@ -88,7 +88,7 @@ export function LoginPage() {
     setError('');
     setOtpBusy(true);
     try {
-      const res = await api('/api/auth/otp/request', { method: 'POST', body: { phone, purpose: 'login' } });
+      const res = await api('/api/auth/otp/request', { method: 'POST', body: { identifier: otpTarget.trim(), purpose: 'login' } });
       setOtpSent(true);
       setDevCode(res.devCode || '');
       addToast(res.message || 'OTP sent!', 'success');
@@ -123,7 +123,7 @@ export function LoginPage() {
             onClick={() => { setMode('otp'); setError(''); }}
             className={`py-2 rounded-lg text-xs font-extrabold transition ${mode === 'otp' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'}`}
           >
-            {t('Phone OTP')}
+            {t('Email / Phone OTP')}
           </button>
         </div>
 
@@ -136,8 +136,8 @@ export function LoginPage() {
           ) : (
             <>
               <div className="flex gap-2">
-                <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+85512345678" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
-                <button type="button" disabled={otpBusy || !phone.trim()} onClick={sendLoginOtp} className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
+                <input required value={otpTarget} onChange={(e) => setOtpTarget(e.target.value)} placeholder="Email or phone (+85512345678)" className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                <button type="button" disabled={otpBusy || !otpTarget.trim()} onClick={sendLoginOtp} className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
                   {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
                 </button>
               </div>
@@ -190,8 +190,9 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
 
   const idTrim = identifier.trim();
-  const isPhone = idTrim.length > 0 && !idTrim.includes('@');
-  const formattedPhone = isPhone ? (idTrim.startsWith('+') ? idTrim : `+${idTrim}`) : '';
+  const isEmail = idTrim.includes('@');
+  const isPhone = idTrim.length > 0 && !isEmail;
+  const formattedTarget = isEmail ? idTrim : (isPhone ? (idTrim.startsWith('+') ? idTrim : `+${idTrim}`) : '');
 
   const sendRegisterOtp = async () => {
     setError('');
@@ -199,7 +200,7 @@ export function RegisterPage() {
     try {
       const res = await api('/api/auth/register/otp/request', {
         method: 'POST',
-        body: { phone: formattedPhone }
+        body: { identifier: formattedTarget }
       });
       setOtpSent(true);
       setDevCode(res.devCode || '');
@@ -222,9 +223,9 @@ export function RegisterPage() {
           username,
           displayName,
           favoriteClub,
-          email: idTrim.includes('@') ? idTrim : undefined,
-          phone: isPhone ? formattedPhone : undefined,
-          otpCode: isPhone && otpCode.trim() ? otpCode.trim() : undefined,
+          email: isEmail ? idTrim : undefined,
+          phone: isPhone ? formattedTarget : undefined,
+          otpCode: otpCode.trim() ? otpCode.trim() : undefined,
           password
         }
       });
@@ -250,7 +251,7 @@ export function RegisterPage() {
         <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
         <div className="flex gap-2">
           <input required value={identifier} onChange={(e) => { setIdentifier(e.target.value); setOtpSent(false); setDevCode(''); }} placeholder={t('Email or phone (+855...)')} className="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
-          {isPhone && (
+          {idTrim.length >= 4 && (
             <button type="button" disabled={otpBusy} onClick={sendRegisterOtp} className="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs whitespace-nowrap disabled:opacity-50">
               {otpBusy ? t('Sending…') : otpSent ? t('Resend OTP') : t('Send OTP')}
             </button>
@@ -261,7 +262,7 @@ export function RegisterPage() {
             {t('Test OTP Code')}: <span className="font-mono text-sm text-white">{devCode}</span>
           </div>
         )}
-        {isPhone && (otpSent || otpCode) && (
+        {(otpSent || otpCode) && (
           <input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={t('Enter 6-digit OTP code (optional)')} maxLength={6} className="w-full rounded-xl bg-slate-900 border border-emerald-500/50 px-3.5 py-2.5 text-sm tracking-widest font-mono" />
         )}
         <input value={favoriteClub} onChange={(e) => setFavoriteClub(e.target.value)} placeholder={t('Favorite club / team (optional)')} className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm" />
