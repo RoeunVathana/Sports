@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldAlert, Sparkles, Trash2, X } from 'lucide-react';
+import { ShieldAlert, Sparkles, Trash2, X, CheckCircle2, XCircle, Info } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { createTranslator } from '../lib/i18n.js';
 
@@ -24,27 +24,67 @@ function CustomDialogPortal({ dialog, onClose }) {
 
   if (!dialog || typeof document === 'undefined') return null;
 
-  const isDanger = dialog.tone === 'danger';
+  const isAlert = dialog.kind === 'alert';
+  const isSuccess = dialog.tone === 'success';
+  const isDanger = dialog.tone === 'danger' || dialog.tone === 'error';
   const submit = (e) => {
     e.preventDefault();
-    if (dialog.kind === 'confirm') onClose(true);
+    if (dialog.kind === 'confirm' || isAlert) onClose(true);
     else onClose(value.trim() ? value.trim() : null);
   };
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-md grid place-items-center p-4"
-      onClick={() => onClose(dialog.kind === 'confirm' ? false : null)}
+      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop"
+      onClick={() => onClose(dialog.kind === 'confirm' ? false : isAlert ? true : null)}
     >
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md rounded-3xl overflow-hidden bg-gradient-to-b from-[#0f192e] to-[#080f1e] border shadow-2xl ${
-          isDanger ? 'border-red-500/45 shadow-red-950/50' : 'border-emerald-500/40 shadow-emerald-950/40'
+        className={`w-full max-w-md rounded-3xl overflow-hidden bg-gradient-to-b from-[#0f192e] to-[#080f1e] border shadow-2xl animate-modal-pop ${
+          isDanger
+            ? 'border-red-500/45 shadow-red-950/50'
+            : isSuccess
+              ? 'border-emerald-400/55 shadow-emerald-950/50'
+              : 'border-emerald-500/40 shadow-emerald-950/40'
         }`}
       >
-        <div className={`h-1 w-full bg-gradient-to-r ${isDanger ? 'from-red-500 via-orange-500 to-rose-500' : 'from-emerald-400 via-indigo-500 to-emerald-400'}`} />
+        <div className={`h-1.5 w-full bg-gradient-to-r ${
+          isDanger
+            ? 'from-red-500 via-orange-500 to-rose-500'
+            : isSuccess
+              ? 'from-emerald-400 via-teal-300 to-emerald-500'
+              : 'from-emerald-400 via-indigo-500 to-emerald-400'
+        }`} />
 
+        {isAlert ? (
+          <div className="p-6 text-center space-y-4">
+            <div className={`w-16 h-16 rounded-full mx-auto grid place-items-center border-2 shadow-xl ${
+              isDanger
+                ? 'bg-red-500/15 border-red-400/50 text-red-400'
+                : isSuccess
+                  ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-400'
+                  : 'bg-sky-500/15 border-sky-400/50 text-sky-300'
+            }`}>
+              {isDanger ? <XCircle className="w-8 h-8" /> : isSuccess ? <CheckCircle2 className="w-8 h-8" /> : <Info className="w-8 h-8" />}
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-black text-white">{dialog.title}</h3>
+              {dialog.subtitle && <p className="text-xs font-bold text-slate-400">{dialog.subtitle}</p>}
+              {dialog.message && <p className="text-sm text-slate-200 leading-relaxed pt-1">{dialog.message}</p>}
+            </div>
+            <button
+              type="submit"
+              className={`w-full py-3 rounded-2xl text-sm font-black transition shadow-lg ${
+                isDanger
+                  ? 'bg-gradient-to-r from-red-500 to-rose-600 hover:brightness-110 text-white'
+                  : 'bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950'
+              }`}
+            >
+              {dialog.confirmText || (isDanger ? 'Close' : 'OK')}
+            </button>
+          </div>
+        ) : (
         <div className="p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -116,6 +156,7 @@ function CustomDialogPortal({ dialog, onClose }) {
             </button>
           </div>
         </div>
+        )}
       </form>
     </div>,
     document.body
@@ -161,6 +202,13 @@ export function AppProvider({ children }) {
     ...(typeof opts === 'string' ? { message: opts } : opts)
   }), [openDialog]);
 
+  const alertDialog = useCallback((opts) => openDialog({
+    kind: 'alert',
+    tone: 'success',
+    title: opts?.tone === 'error' ? 'Failed' : 'Success',
+    ...(typeof opts === 'string' ? { message: opts } : opts)
+  }), [openDialog]);
+
   const setLang = useCallback((next) => {
     const valid = next === 'km' ? 'km' : 'en';
     setLangState(valid);
@@ -177,8 +225,12 @@ export function AppProvider({ children }) {
 
   const addToast = useCallback((message, tone = 'info') => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200);
+    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3800);
+  }, []);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const refreshCart = useCallback(async (userOverride) => {
@@ -243,8 +295,8 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={{
       config, heroCoverUrl, refreshConfig, me, setMe, cart, setCart, loading, cartOpen, setCartOpen,
-      toasts, addToast, refreshMe, refreshCart, logout, isStaff, isAdmin,
-      lang, setLang, toggleLang, t, confirmDialog, promptDialog
+      toasts, addToast, dismissToast, refreshMe, refreshCart, logout, isStaff, isAdmin,
+      lang, setLang, toggleLang, t, confirmDialog, promptDialog, alertDialog
     }}>
       {children}
       <CustomDialogPortal dialog={dialog} onClose={closeDialog} />

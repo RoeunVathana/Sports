@@ -1356,6 +1356,49 @@ async function deleteCommunityComment(ctx) {
   return { ok: true };
 }
 
+const chatSubscribers = new Map(); // channel -> Set<Response>
+
+function broadcastChat(channel, eventName, payload) {
+  const subs = chatSubscribers.get(channel);
+  if (!subs?.size) return;
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const res of subs) {
+    try { res.write(frame); } catch { /* closed */ }
+  }
+}
+
+async function streamCommunityChat(ctx) {
+  const channel = oneOf(ctx.query.get('channel') || 'find-match', 'Channel', CHAT_CHANNELS);
+  const { res, req } = ctx;
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  res.flushHeaders?.();
+
+  let subs = chatSubscribers.get(channel);
+  if (!subs) {
+    subs = new Set();
+    chatSubscribers.set(channel, subs);
+  }
+  subs.add(res);
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ channel, onlineCount: subs.size })}\n\n`);
+  broadcastChat(channel, 'presence', { onlineCount: subs.size });
+
+  const heartbeat = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch { /* ignore */ }
+  }, 25_000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    subs.delete(res);
+    broadcastChat(channel, 'presence', { onlineCount: subs.size });
+  });
+}
+
 async function listCommunityChat(ctx) {
   const channel = oneOf(ctx.query.get('channel') || 'find-match', 'Channel', CHAT_CHANNELS);
   const rows = await all(
@@ -1391,20 +1434,20 @@ async function sendCommunityChat(ctx) {
     'INSERT INTO community_chat_messages (channel, user_id, body, match_tag) VALUES (?, ?, ?, ?) RETURNING *',
     channel, ctx.user.id, body, matchTag
   );
-  ctx.status = 201;
-  return {
-    message: {
-      id: created.id,
-      channel: created.channel,
-      userId: ctx.user.id,
-      authorName: ctx.user.display_name,
-      authorUsername: ctx.user.username,
-      authorRole: ctx.user.role,
-      body: created.body,
-      matchTag: created.match_tag || '',
-      createdAt: created.created_at
-    }
+  const message = {
+    id: created.id,
+    channel: created.channel,
+    userId: ctx.user.id,
+    authorName: ctx.user.display_name,
+    authorUsername: ctx.user.username,
+    authorRole: ctx.user.role,
+    body: created.body,
+    matchTag: created.match_tag || '',
+    createdAt: created.created_at
   };
+  broadcastChat(channel, 'message', { message });
+  ctx.status = 201;
+  return { message };
 }
 
 async function deleteCommunityChat(ctx) {
@@ -1416,6 +1459,7 @@ async function deleteCommunityChat(ctx) {
     throw new ApiError(403, 'You can only delete your own message.');
   }
   await run('DELETE FROM community_chat_messages WHERE id = ?', id);
+  broadcastChat(existing.channel, 'delete', { id });
   return { ok: true };
 }
 
@@ -1495,6 +1539,126 @@ async function deleteSiteCover(ctx) {
   return coverResponse(nextVal);
 }
 
+/* --------------------- Income & Expenses (ចំណូល និង ចំណាយ) ---------------- */
+
+async function listFinanceTransactions(ctx) {
+  requireRole(ctx.user, 'staff');
+  const kind = String(ctx.query.get('kind') || '').toUpperCase();
+  const where = ['INCOME', 'EXPENSE'].includes(kind) ? 'WHERE f.kind = ?' : '';
+  const args = ['INCOME', 'EXPENSE'].includes(kind) ? [kind] : [];
+  const transactions = await all(
+    `SELECT f.*, u.display_name AS created_by_name
+     FROM finance_transactions f
+     LEFT JOIN users u ON u.id = f.created_by
+     ${where}
+     ORDER BY f.id DESC LIMIT 300`,
+    ...args
+  );
+
+  const [manualAgg, bookingAgg, orderAgg] = await Promise.all([
+    get(`SELECT
+      COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amount_cents ELSE 0 END), 0) AS manual_income_cents,
+      COALESCE(SUM(CASE WHEN kind = 'EXPENSE' THEN amount_cents ELSE 0 END), 0) AS total_expense_cents
+      FROM finance_transactions`),
+    get(`SELECT COALESCE(SUM(total_cents), 0) AS total_cents FROM bookings WHERE status IN ('confirmed','completed','checked_in')`),
+    get(`SELECT COALESCE(SUM(total_cents), 0) AS total_cents FROM orders WHERE status != 'cancelled'`)
+  ]);
+
+  const manualIncomeCents = Number(manualAgg?.manual_income_cents || 0);
+  const bookingIncomeCents = Number(bookingAgg?.total_cents || 0);
+  const orderIncomeCents = Number(orderAgg?.total_cents || 0);
+  const totalIncomeCents = manualIncomeCents + bookingIncomeCents + orderIncomeCents;
+  const totalExpenseCents = Number(manualAgg?.total_expense_cents || 0);
+  const netProfitCents = totalIncomeCents - totalExpenseCents;
+
+  return {
+    transactions,
+    summary: {
+      manualIncomeCents,
+      bookingIncomeCents,
+      orderIncomeCents,
+      totalIncomeCents,
+      totalExpenseCents,
+      netProfitCents
+    }
+  };
+}
+
+async function createFinanceTransaction(ctx) {
+  requireRole(ctx.user, 'staff');
+  const kind = oneOf(ctx.body.kind || 'EXPENSE', 'Type', ['INCOME', 'EXPENSE']);
+  const title = text(ctx.body.title, 'Title', { max: 140 });
+  const category = optionalText(ctx.body.category, 'Category', { max: 60 }) || (kind === 'INCOME' ? 'Other Income' : 'Operations');
+  const amountCents = integer(ctx.body.amountCents, 'Amount (cents)', { min: 1, max: 100_000_000 });
+  const paymentMethod = oneOf(ctx.body.paymentMethod || 'Cash', 'Payment method', ['Cash', 'KHQR', 'Bank Transfer', 'Card']);
+  const txDate = optionalText(ctx.body.txDate, 'Date', { max: 20 }) || new Date().toISOString().slice(0, 10);
+  const note = optionalText(ctx.body.note, 'Note', { max: 500 });
+
+  const row = await get(
+    `INSERT INTO finance_transactions (kind, category, title, amount_cents, payment_method, tx_date, note, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    kind, category, title, amountCents, paymentMethod, txDate, note, ctx.user.id
+  );
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'finance_transaction',
+    entityId: row.id,
+    action: `finance.${kind.toLowerCase()}.created`,
+    after: { title, category, amountCents, paymentMethod, txDate }
+  });
+  ctx.status = 201;
+  return { transaction: row };
+}
+
+async function updateFinanceTransaction(ctx) {
+  requireRole(ctx.user, 'staff');
+  const id = idParam(ctx.params.id);
+  const prev = await get('SELECT * FROM finance_transactions WHERE id = ?', id);
+  if (!prev) throw new ApiError(404, 'Transaction not found.');
+
+  const kind = ctx.body.kind !== undefined ? oneOf(ctx.body.kind, 'Type', ['INCOME', 'EXPENSE']) : prev.kind;
+  const title = ctx.body.title !== undefined ? text(ctx.body.title, 'Title', { max: 140 }) : prev.title;
+  const category = ctx.body.category !== undefined ? (optionalText(ctx.body.category, 'Category', { max: 60 }) || prev.category) : prev.category;
+  const amountCents = ctx.body.amountCents !== undefined ? integer(ctx.body.amountCents, 'Amount (cents)', { min: 1, max: 100_000_000 }) : prev.amount_cents;
+  const paymentMethod = ctx.body.paymentMethod !== undefined ? oneOf(ctx.body.paymentMethod, 'Payment method', ['Cash', 'KHQR', 'Bank Transfer', 'Card']) : prev.payment_method;
+  const txDate = ctx.body.txDate !== undefined ? (optionalText(ctx.body.txDate, 'Date', { max: 20 }) || prev.tx_date) : prev.tx_date;
+  const note = ctx.body.note !== undefined ? optionalText(ctx.body.note, 'Note', { max: 500 }) : prev.note;
+
+  const row = await get(
+    `UPDATE finance_transactions SET kind=?, category=?, title=?, amount_cents=?, payment_method=?, tx_date=?, note=?
+     WHERE id=? RETURNING *`,
+    kind, category, title, amountCents, paymentMethod, txDate, note, id
+  );
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'finance_transaction',
+    entityId: id,
+    action: 'finance.updated',
+    before: { kind: prev.kind, title: prev.title, amountCents: prev.amount_cents },
+    after: { kind, title, amountCents }
+  });
+  return { transaction: row };
+}
+
+async function deleteFinanceTransaction(ctx) {
+  requireRole(ctx.user, 'staff');
+  const id = idParam(ctx.params.id);
+  const prev = await get('SELECT * FROM finance_transactions WHERE id = ?', id);
+  if (!prev) throw new ApiError(404, 'Transaction not found.');
+  await run('DELETE FROM finance_transactions WHERE id = ?', id);
+  await recordAudit({
+    actor: ctx.user,
+    ip: ctx.ip,
+    entityType: 'finance_transaction',
+    entityId: id,
+    action: 'finance.deleted',
+    before: { kind: prev.kind, title: prev.title, amountCents: prev.amount_cents }
+  });
+  return { ok: true };
+}
+
 export const v1Routes = [
   route('GET', '/api/v1/venues', listVenues),
   route('GET', '/api/v1/venues/:id', getVenue),
@@ -1551,9 +1715,14 @@ export const v1Routes = [
   route('POST', '/api/v1/community/posts/:id/comments', addCommunityPostComment, 'user'),
   route('DELETE', '/api/v1/community/comments/:id', deleteCommunityComment, 'user'),
   route('GET', '/api/v1/community/chat', listCommunityChat),
+  route('GET', '/api/v1/community/chat/stream', streamCommunityChat),
   route('POST', '/api/v1/community/chat', sendCommunityChat, 'user'),
   route('DELETE', '/api/v1/community/chat/:id', deleteCommunityChat, 'user'),
   route('GET', '/api/v1/site/cover', getSiteCover),
   route('PATCH', '/api/v1/admin/site/cover', updateSiteCover, 'staff'),
-  route('DELETE', '/api/v1/admin/site/cover', deleteSiteCover, 'staff')
+  route('DELETE', '/api/v1/admin/site/cover', deleteSiteCover, 'staff'),
+  route('GET', '/api/v1/admin/finance', listFinanceTransactions, 'staff'),
+  route('POST', '/api/v1/admin/finance', createFinanceTransaction, 'staff'),
+  route('PATCH', '/api/v1/admin/finance/:id', updateFinanceTransaction, 'staff'),
+  route('DELETE', '/api/v1/admin/finance/:id', deleteFinanceTransaction, 'staff')
 ];

@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, Trash2, Printer, CreditCard, Banknote, QrCode, Receipt, X,
   CheckCircle2, Clock, PauseCircle, PlayCircle, Percent, Calculator,
   User, Phone, Plus, Minus, ShoppingBag, Store, Truck, Footprints, Delete,
-  Maximize2, Upload
+  Maximize2, Upload, BarChart3, StickyNote, ArrowDown
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api, money, hourLabel, isoDate, fmtDate } from '../lib/api.js';
@@ -48,9 +49,11 @@ export function DashboardPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [discountPct, setDiscountPct] = useState(0);
   const [payMethod, setPayMethod] = useState('Cash'); // 'Cash' | 'KHQR' | 'Card'
+  const [cashCurrency, setCashCurrency] = useState('USD'); // 'USD' | 'KHR'
   const [cashTendered, setCashTendered] = useState('');
   const [showNumpad, setShowNumpad] = useState(false);
   const [busy, setBusy] = useState(false);
+  const registerRef = useRef(null);
 
   // Held / Parked Tickets (local register memory)
   const [heldTickets, setHeldTickets] = useState([]);
@@ -59,6 +62,7 @@ export function DashboardPage() {
   // Popups
   const [receiptModal, setReceiptModal] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shiftOpen, setShiftOpen] = useState(false);
   const [khqrZoomOpen, setKhqrZoomOpen] = useState(false);
   const [customKhqr, setCustomKhqr] = useState(() => {
     try { return localStorage.getItem('sunny_pos_khqr_img') || ''; } catch { return ''; }
@@ -149,6 +153,10 @@ export function DashboardPage() {
 
   const removeItem = (id) => setTicketItems((prev) => prev.filter((i) => i.id !== id));
 
+  const setItemNote = (id, itemNote) => {
+    setTicketItems((prev) => prev.map((i) => (i.id === id ? { ...i, note: itemNote } : i)));
+  };
+
   const clearTicket = () => {
     setTicketItems([]);
     setSelectedSlot(null);
@@ -205,14 +213,20 @@ export function DashboardPage() {
   const khqrPayload = `KHQR|SUNNY SPORT CLUB|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
   const khqrSrc = customKhqr || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
 
-  const tenderedCents = Math.round((Number(cashTendered) || 0) * 100);
+  const tenderedRaw = Number(cashTendered) || 0;
+  const tenderedCents = cashCurrency === 'KHR'
+    ? Math.round((tenderedRaw / KHR_RATE) * 100)
+    : Math.round(tenderedRaw * 100);
   const changeDue = payMethod === 'Cash' && tenderedCents >= grandTotal && grandTotal > 0 ? tenderedCents - grandTotal : 0;
   const remainingDue = payMethod === 'Cash' && tenderedCents > 0 && tenderedCents < grandTotal ? grandTotal - tenderedCents : 0;
 
-  // Today's POS Shift Revenue KPI
+  // Today's POS Shift Revenue KPI & Payment Breakdown
   const todayIso = isoDate();
   const todayOrders = recentOrders.filter((o) => String(o.createdAt || '').startsWith(todayIso));
   const todayRevenueCents = todayOrders.reduce((s, o) => s + Number(o.totalCents || 0), 0);
+  const shiftCashCents = todayOrders.filter((o) => String(o.address || '').includes('Cash')).reduce((s, o) => s + Number(o.totalCents || 0), 0);
+  const shiftKhqrCents = todayOrders.filter((o) => String(o.address || '').includes('KHQR')).reduce((s, o) => s + Number(o.totalCents || 0), 0);
+  const shiftCardCents = todayOrders.filter((o) => String(o.address || '').includes('Card')).reduce((s, o) => s + Number(o.totalCents || 0), 0);
 
   const filteredProducts = products.filter((p) => {
     if (activeCat !== 'All' && activeCat !== 'Pitches' && p.category !== activeCat) return false;
@@ -339,11 +353,11 @@ export function DashboardPage() {
                   {t('Stadium 9v9 · POS Register')}
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> SHIFT OPEN
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> {t('SHIFT OPEN')}
                 </span>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
-                <span>Cashier: <strong className="text-slate-200">{me.displayName}</strong></span>
+                <span>{t('Cashier:')} <strong className="text-slate-200">{me.displayName}</strong></span>
                 <span className="font-mono text-emerald-300 font-bold">
                   {clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                 </span>
@@ -353,17 +367,23 @@ export function DashboardPage() {
 
           {/* Shift KPI Pills + Register Controls */}
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
-            <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs">
-              <div>
-                <div className="text-[9px] text-slate-400 font-bold uppercase">Today Sales</div>
+            <button
+              type="button"
+              onClick={() => setShiftOpen(true)}
+              className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black/40 hover:bg-black/60 border border-white/10 hover:border-emerald-400/40 text-xs text-left transition"
+              title="Open Shift Z-Report"
+            >
+              <div className="whitespace-nowrap">
+                <div className="text-[10px] text-slate-400 font-bold uppercase">{t('Today Sales')}</div>
                 <div className="font-black text-emerald-400 tabular">{money(todayRevenueCents)}</div>
               </div>
-              <div className="w-px h-6 bg-white/10" />
-              <div>
-                <div className="text-[9px] text-slate-400 font-bold uppercase">Tickets</div>
+              <div className="w-px h-6 bg-white/10 shrink-0" />
+              <div className="whitespace-nowrap">
+                <div className="text-[10px] text-slate-400 font-bold uppercase">{t('Tickets')}</div>
                 <div className="font-black text-white tabular">{todayOrders.length}</div>
               </div>
-            </div>
+              <BarChart3 className="w-4 h-4 text-emerald-400 ml-1" />
+            </button>
 
             <button
               type="button"
@@ -374,7 +394,7 @@ export function DashboardPage() {
                   : 'bg-white/5 hover:bg-white/10 border-slate-700 text-slate-300'
               }`}
             >
-              <PauseCircle className="w-4 h-4 text-amber-400" /> Held ({heldTickets.length})
+              <PauseCircle className="w-4 h-4 text-amber-400" /> {t('Held')} ({heldTickets.length})
             </button>
 
             <button
@@ -397,7 +417,7 @@ export function DashboardPage() {
         {/* Main Split POS Terminal: Left Touch Catalog + Right Cash Register (iPad Landscape & MacBook Side-by-Side) */}
         <div className="grid lg:grid-cols-12 gap-4 items-start">
           {/* LEFT: TOUCH CATALOG */}
-          <div className="lg:col-span-7 xl:col-span-8 space-y-3.5">
+          <div className="lg:col-span-7 2xl:col-span-8 space-y-3.5">
             {/* Fast Barcode/Search + Category Filter Strip */}
             <div className="p-3 rounded-2xl bg-[#0d1527] border border-slate-800 space-y-2.5">
               <div className="flex items-center gap-2">
@@ -406,7 +426,19 @@ export function DashboardPage() {
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Scan SKU or search item, drink, jersey, ball…"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && search.trim()) {
+                        e.preventDefault();
+                        const exact = products.find((p) => String(p.id) === search.trim());
+                        const target = exact || (filteredProducts.length === 1 ? filteredProducts[0] : null);
+                        if (target) {
+                          addProductToTicket(target);
+                          addToast(`Added ${target.name}`, 'success');
+                          setSearch('');
+                        }
+                      }
+                    }}
+                    placeholder="Scan SKU / #ID + Enter, or search drink, jersey, ball…"
                     className="w-full bg-transparent py-2.5 text-sm outline-none text-white placeholder:text-slate-500"
                   />
                   {search && (
@@ -452,7 +484,7 @@ export function DashboardPage() {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" /> Quick Pitch Slot
+                      <Clock className="w-3.5 h-3.5" /> {t('Quick Pitch Slot')}
                     </span>
                     {pitches.length > 1 ? (
                       <select
@@ -594,37 +626,37 @@ export function DashboardPage() {
           </div>
 
           {/* RIGHT: REAL POS CASH REGISTER & CHECKOUT CONSOLE */}
-          <aside className="lg:col-span-5 xl:col-span-4 rounded-3xl bg-[#0b1324] border border-slate-700/80 overflow-hidden lg:sticky lg:top-20 shadow-2xl flex flex-col">
+          <aside ref={registerRef} className="lg:col-span-5 2xl:col-span-4 rounded-3xl bg-[#0b1324] border border-slate-700/80 overflow-hidden lg:sticky lg:top-20 shadow-2xl flex flex-col">
             {/* Ticket Top Bar */}
             <div className="p-4 bg-[#0f1a30] border-b border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-black text-lg text-white leading-none">{t('Current Ticket')}</h2>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-black tabular">
-                      {totalQtyCount} item{totalQtyCount === 1 ? '' : 's'}
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-black text-base sm:text-lg text-white leading-tight whitespace-nowrap">{t('Current Ticket')}</h2>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-black tabular whitespace-nowrap shrink-0">
+                      {totalQtyCount} {totalQtyCount === 1 ? 'item' : 'items'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Order #{String(recentOrders.length + 1001)} · {serviceMode}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5 whitespace-nowrap">Order #{String(recentOrders.length + 1001)} · {t(serviceMode === 'Pitch Delivery' ? 'To Pitch' : serviceMode)}</p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={holdCurrentTicket}
                     disabled={!ticketItems.length && !selectedSlot}
-                    className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-[11px] font-extrabold flex items-center gap-1 disabled:opacity-40 transition"
+                    className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 transition"
                     title="Hold / Park ticket"
                   >
-                    <PauseCircle className="w-3.5 h-3.5" /> Hold
+                    <PauseCircle className="w-3.5 h-3.5 shrink-0" /> {t('Hold')}
                   </button>
                   <button
                     type="button"
                     onClick={clearTicket}
                     disabled={!ticketItems.length && !selectedSlot}
-                    className="px-2.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-300 text-[11px] font-extrabold flex items-center gap-1 disabled:opacity-40 transition"
+                    className="px-2.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-300 text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 transition"
                     title="Clear ticket"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> {t('Clear')}
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" /> {t('Clear')}
                   </button>
                 </div>
               </div>
@@ -647,29 +679,29 @@ export function DashboardPage() {
                     }`}
                   >
                     <Icon className="w-3 h-3 shrink-0" />
-                    <span className="truncate">{mode === 'Pitch Delivery' ? 'To Pitch' : mode}</span>
+                    <span className="truncate">{t(mode === 'Pitch Delivery' ? 'To Pitch' : mode)}</span>
                   </button>
                 ))}
               </div>
 
               {/* Customer Details Strip */}
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex items-center gap-1.5 px-2.5 rounded-xl bg-[#070d1a] border border-slate-700/80 focus-within:border-emerald-400">
+                <div className="flex items-center gap-1.5 px-3 rounded-xl bg-[#070d1a] border border-slate-700/80 focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/25 transition">
                   <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <input
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Customer"
-                    className="w-full bg-transparent py-1.5 text-xs font-bold text-white outline-none"
+                    className="w-full bg-transparent py-2 text-xs font-bold text-white outline-none"
                   />
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 rounded-xl bg-[#070d1a] border border-slate-700/80 focus-within:border-emerald-400">
+                <div className="flex items-center gap-1.5 px-3 rounded-xl bg-[#070d1a] border border-slate-700/80 focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/25 transition">
                   <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <input
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="+855 phone"
-                    className="w-full bg-transparent py-1.5 text-xs text-white outline-none"
+                    className="w-full bg-transparent py-2 text-xs text-white outline-none"
                   />
                 </div>
               </div>
@@ -704,8 +736,8 @@ export function DashboardPage() {
                   <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 grid place-items-center mx-auto text-slate-500">
                     <ShoppingBag className="w-5 h-5" />
                   </div>
-                  <p className="text-xs font-bold text-slate-400">Register Ready</p>
-                  <p className="text-[11px] text-slate-500">Tap any product or pitch slot on the left to ring up a sale.</p>
+                  <p className="text-xs font-bold text-slate-400">{t('Register Ready')}</p>
+                  <p className="text-[11px] text-slate-500">{t('Tap any product or pitch slot on the left to ring up a sale.')}</p>
                 </div>
               ) : (
                 ticketItems.map((item) => (
@@ -722,8 +754,24 @@ export function DashboardPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="font-bold text-white truncate">{item.name}</div>
-                      <div className="text-[10px] text-slate-400 tabular">{money(item.priceCents)} each</div>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                        <span className="tabular">{money(item.priceCents)} each</span>
+                        {item.note && <span className="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 font-bold truncate">{item.note}</span>}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = item.note ? '' : 'Cold / Priority';
+                        setItemNote(item.id, next);
+                      }}
+                      className={`p-1 rounded-lg border text-[10px] shrink-0 transition ${
+                        item.note ? 'bg-amber-400/20 border-amber-400/40 text-amber-300' : 'border-transparent text-slate-500 hover:text-slate-300'
+                      }`}
+                      title="Toggle quick item note"
+                    >
+                      <StickyNote className="w-3.5 h-3.5" />
+                    </button>
                     <div className="flex items-center gap-1 bg-slate-950 rounded-full p-0.5 border border-slate-700 shrink-0">
                       <button
                         type="button"
@@ -762,7 +810,7 @@ export function DashboardPage() {
               {/* Quick Discount Bar */}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-extrabold text-slate-400 flex items-center gap-1">
-                  <Percent className="w-3 h-3 text-amber-400" /> Discount
+                  <Percent className="w-3 h-3 text-amber-400" /> {t('Discount')}
                 </span>
                 <div className="flex items-center gap-1">
                   {[0, 5, 10, 15, 20].map((pct) => (
@@ -776,7 +824,7 @@ export function DashboardPage() {
                           : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
                       }`}
                     >
-                      {pct === 0 ? 'None' : `${pct}%`}
+                      {pct === 0 ? t('None') : `${pct}%`}
                     </button>
                   ))}
                 </div>
@@ -785,7 +833,7 @@ export function DashboardPage() {
               {/* Register LCD Total Display (USD + KHR) */}
               <div className="p-3.5 rounded-2xl bg-[#050a14] border border-emerald-500/35 space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>Subtotal</span>
+                  <span>{t('Subtotal')}</span>
                   <span className="tabular font-bold">{money(rawSubtotal)}</span>
                 </div>
                 {discountCents > 0 && (
@@ -813,35 +861,52 @@ export function DashboardPage() {
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setPayMethod(m)}
+                    onClick={() => {
+                      setPayMethod(m);
+                      if (m === 'KHQR' && grandTotal > 0) setKhqrZoomOpen(true);
+                    }}
                     className={`py-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition ${
                       payMethod === m
                         ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-lg shadow-emerald-500/20'
                         : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
                     }`}
                   >
-                    <Icon className="w-4 h-4" /> {m}
+                    <Icon className="w-4 h-4" /> {t(m)}
                   </button>
                 ))}
               </div>
 
-              {/* Cash Tender Quick Bills + Optional Numpad */}
+              {/* Cash Tender Quick Bills (USD & KHR) + Optional Numpad */}
               {payMethod === 'Cash' && grandTotal > 0 && (
                 <div className="p-3 rounded-2xl bg-[#070d1a] border border-slate-800 space-y-2.5">
                   <div className="flex items-center gap-1.5">
+                    <div className="flex rounded-xl bg-slate-900 border border-slate-700 p-0.5 shrink-0">
+                      {['USD', 'KHR'].map((cur) => (
+                        <button
+                          key={cur}
+                          type="button"
+                          onClick={() => { setCashCurrency(cur); setCashTendered(''); }}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-black transition ${
+                            cashCurrency === cur ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {cur === 'USD' ? '$' : '៛'}
+                        </button>
+                      ))}
+                    </div>
                     <input
                       type="number"
-                      step="0.5"
+                      step={cashCurrency === 'KHR' ? '1000' : '0.5'}
                       min="0"
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      placeholder={`Cash received (min ${money(grandTotal)})`}
-                      className="flex-1 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 px-3 py-2 text-xs font-black text-white outline-none tabular"
+                      placeholder={cashCurrency === 'KHR' ? 'Riel received (e.g. 50000)' : `Cash received (min ${money(grandTotal)})`}
+                      className="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 px-3 py-2 text-xs font-black text-white outline-none tabular"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNumpad((v) => !v)}
-                      className={`p-2 rounded-xl border transition ${
+                      className={`p-2 rounded-xl border transition shrink-0 ${
                         showNumpad
                           ? 'bg-emerald-500 text-slate-950 border-emerald-300'
                           : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
@@ -853,25 +918,47 @@ export function DashboardPage() {
                   </div>
 
                   {/* Quick Cash Bills */}
-                  <div className="grid grid-cols-5 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCashTendered((grandTotal / 100).toFixed(2))}
-                      className="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-black"
-                    >
-                      Exact
-                    </button>
-                    {[5, 10, 20, 50].map((bill) => (
+                  {cashCurrency === 'USD' ? (
+                    <div className="grid grid-cols-5 gap-1">
                       <button
-                        key={bill}
                         type="button"
-                        onClick={() => setCashTendered(String(bill))}
-                        className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-black tabular"
+                        onClick={() => setCashTendered((grandTotal / 100).toFixed(2))}
+                        className="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-black"
                       >
-                        ${bill}
+                        Exact
                       </button>
-                    ))}
-                  </div>
+                      {[5, 10, 20, 50].map((bill) => (
+                        <button
+                          key={bill}
+                          type="button"
+                          onClick={() => setCashTendered(String(bill))}
+                          className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-black tabular"
+                        >
+                          ${bill}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-5 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCashTendered(String(Math.round((grandTotal / 100) * KHR_RATE)))}
+                        className="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-black"
+                      >
+                        Exact
+                      </button>
+                      {[10000, 20000, 40000, 100000].map((riel) => (
+                        <button
+                          key={riel}
+                          type="button"
+                          onClick={() => setCashTendered(String(riel))}
+                          className="py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-black tabular"
+                        >
+                          {riel / 1000}k ៛
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Touch Cashier Numpad */}
                   {showNumpad && (
@@ -905,85 +992,38 @@ export function DashboardPage() {
                 </div>
               )}
 
-              {/* Large Authentic ABA / Bakong KHQR Counter Display Card */}
+              {/* Compact KHQR Trigger Pill (Opens Popup Modal) */}
               {payMethod === 'KHQR' && grandTotal > 0 && (
-                <div className="rounded-2xl overflow-hidden bg-white text-slate-950 shadow-2xl border-2 border-[#E1232E]/80">
-                  {/* Official KHQR Crimson Header */}
-                  <div className="bg-[#E1232E] px-4 py-2.5 flex items-center justify-between text-white">
-                    <div className="flex items-center gap-2">
-                      <span className="font-black text-base tracking-wider">KHQR</span>
-                      <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">ABA · BAKONG</span>
+                <button
+                  type="button"
+                  onClick={() => setKhqrZoomOpen(true)}
+                  className="w-full p-3 rounded-2xl bg-gradient-to-r from-[#E1232E]/20 via-[#121d38] to-[#080f1e] hover:brightness-110 border border-[#E1232E]/50 flex items-center justify-between gap-3 transition text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#E1232E] text-white grid place-items-center shrink-0 shadow">
+                      <QrCode className="w-5 h-5" />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setKhqrZoomOpen(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-extrabold transition"
-                      title="Expand Fullscreen for Customer Scan"
-                    >
-                      <Maximize2 className="w-3.5 h-3.5" /> Fullscreen
-                    </button>
-                  </div>
-
-                  {/* Merchant + Big Amount */}
-                  <div className="px-4 pt-3 pb-2 border-b border-dashed border-slate-300 flex items-baseline justify-between gap-2">
-                    <div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club</div>
-                      <div className="text-2xl font-black text-slate-950 tabular leading-tight">{money(grandTotal)}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-black text-[#E1232E] tabular">{fmtKhr(grandTotal)}</div>
-                      <div className="text-[10px] font-bold text-slate-500">Scan to Pay</div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-rose-300">ABA / BAKONG KHQR</div>
+                      <div className="text-xs font-bold text-white truncate">{t('Tap to open Customer QR Popup')}</div>
                     </div>
                   </div>
+                  <span className="px-3 py-1.5 rounded-xl bg-[#E1232E] text-white text-[11px] font-black shrink-0 inline-flex items-center gap-1 shadow">
+                    <Maximize2 className="w-3.5 h-3.5" /> {t('Show QR')}
+                  </span>
+                </button>
+              )}
 
-                  {/* Large Scannable QR Stage */}
-                  <div className="p-4 flex flex-col items-center gap-3 bg-white">
-                    <button
-                      type="button"
-                      onClick={() => setKhqrZoomOpen(true)}
-                      className="relative group p-2 rounded-2xl border-2 border-slate-200 hover:border-[#E1232E] bg-white shadow-inner transition cursor-zoom-in"
-                      title="Click to enlarge QR fullscreen"
-                    >
-                      {!qrImgErr ? (
-                        <img
-                          src={khqrSrc}
-                          alt="KHQR Payment Code"
-                          onError={() => setQrImgErr(true)}
-                          className="w-44 h-44 sm:w-52 sm:h-52 object-contain rounded-xl"
-                        />
-                      ) : (
-                        <div className="w-44 h-44 sm:w-52 sm:h-52 grid place-items-center bg-slate-50 rounded-xl">
-                          <QrCode className="w-36 h-36 text-slate-950" />
-                        </div>
-                      )}
-                      {!customKhqr && (
-                        <span className="absolute inset-0 m-auto w-9 h-9 rounded-full bg-[#E1232E] text-white border-2 border-white font-black text-xs grid place-items-center shadow-lg pointer-events-none">
-                          $
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="w-full flex items-center justify-between gap-2 text-[11px]">
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold cursor-pointer transition">
-                        <Upload className="w-3.5 h-3.5 text-[#E1232E]" /> {customKhqr ? 'Change My KHQR' : 'Upload My KHQR'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadKhqr} className="hidden" />
-                      </label>
-                      {customKhqr ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomKhqr('');
-                            setQrImgErr(false);
-                            try { localStorage.removeItem('sunny_pos_khqr_img'); } catch { /* ignore */ }
-                          }}
-                          className="text-red-600 hover:underline font-bold"
-                        >
-                          Reset Auto QR
-                        </button>
-                      ) : (
-                        <span className="text-slate-500 font-semibold">Tap QR to enlarge</span>
-                      )}
-                    </div>
+              {/* Card Terminal Ready Banner */}
+              {payMethod === 'Card' && grandTotal > 0 && (
+                <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#121d38] to-[#080f1e] border border-indigo-400/40 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 grid place-items-center shrink-0">
+                    <CreditCard className="w-5 h-5 text-indigo-300" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-indigo-300">POS CARD TERMINAL READY</div>
+                    <div className="text-xs font-bold text-white">Tap, Insert, or Swipe Card ({money(grandTotal)})</div>
+                    <div className="text-[10px] text-slate-400">Visa · Mastercard · UnionPay · Apple Pay</div>
                   </div>
                 </div>
               )}
@@ -996,10 +1036,10 @@ export function DashboardPage() {
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 hover:brightness-110 active:scale-[0.99] text-slate-950 font-black text-base shadow-[0_10px_28px_rgba(16,185,129,0.35)] disabled:opacity-35 transition flex items-center justify-center gap-2"
               >
                 {busy ? (
-                  'Processing Sale…'
+                  t('Processing Sale…')
                 ) : (
                   <>
-                    <span>CHARGE {money(grandTotal)}</span>
+                    <span>{t('CHARGE')} {money(grandTotal)}</span>
                     {grandTotal > 0 && <span className="text-xs font-extrabold opacity-80">({fmtKhr(grandTotal)})</span>}
                   </>
                 )}
@@ -1008,59 +1048,160 @@ export function DashboardPage() {
           </aside>
         </div>
 
+        {/* Mobile / iPad Portrait Floating Ticket Jump Bar */}
+        {totalQtyCount > 0 && (
+          <div className="lg:hidden fixed bottom-3 inset-x-3 z-40">
+            <button
+              type="button"
+              onClick={() => registerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-sm shadow-2xl flex items-center justify-between"
+            >
+              <span className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4" />
+                {totalQtyCount} item{totalQtyCount === 1 ? '' : 's'} in Ticket
+              </span>
+              <span className="flex items-center gap-1.5 tabular">
+                {money(grandTotal)} <ArrowDown className="w-4 h-4" />
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Shift Z-Report Modal */}
+        {shiftOpen && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm grid place-items-center p-4 animate-backdrop" onClick={() => setShiftOpen(false)}>
+            <div className="w-full max-w-md rounded-3xl bg-[#0d172a] border border-emerald-500/40 p-6 space-y-4 shadow-2xl animate-modal-pop" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <h2 className="text-lg font-black text-white flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-emerald-400" /> Shift Z-Report Summary
+                  </h2>
+                  <p className="text-xs text-slate-400">Cashier: {me.displayName} · {fmtDate(`${todayIso}T00:00:00`)}</p>
+                </div>
+                <button type="button" onClick={() => setShiftOpen(false)} className="w-8 h-8 rounded-full bg-slate-800 grid place-items-center"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-2xl bg-[#081020] border border-white/10">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Today Gross Sales</div>
+                  <div className="text-2xl font-black text-emerald-400 tabular mt-0.5">{money(todayRevenueCents)}</div>
+                  <div className="text-[10px] text-slate-400 tabular">{fmtKhr(todayRevenueCents)}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-[#081020] border border-white/10">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Tickets Closed</div>
+                  <div className="text-2xl font-black text-white tabular mt-0.5">{todayOrders.length}</div>
+                  <div className="text-[10px] text-emerald-300 font-bold">Shift Open</div>
+                </div>
+              </div>
+
+              <div className="space-y-2 p-3.5 rounded-2xl bg-[#081020] border border-white/10 text-xs">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Tender Breakdown</div>
+                <div className="flex justify-between"><span className="text-slate-300">💵 Cash Drawer</span><strong className="tabular text-emerald-300">{money(shiftCashCents)}</strong></div>
+                <div className="flex justify-between"><span className="text-slate-300">📱 ABA / Bakong KHQR</span><strong className="tabular text-sky-300">{money(shiftKhqrCents)}</strong></div>
+                <div className="flex justify-between"><span className="text-slate-300">💳 Card Terminal</span><strong className="tabular text-indigo-300">{money(shiftCardCents)}</strong></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => printReceipt({
+                  title: 'POS SHIFT Z-REPORT',
+                  receiptNo: `Z-${todayIso.replace(/-/g, '')}`,
+                  dateText: new Date().toLocaleString(),
+                  customerName: `Cashier: ${me.displayName}`,
+                  paymentMethod: 'All Tenders',
+                  status: `${todayOrders.length} TICKETS`,
+                  items: [
+                    { name: 'Cash Drawer Sales', qty: 1, totalCents: shiftCashCents },
+                    { name: 'ABA / Bakong KHQR Sales', qty: 1, totalCents: shiftKhqrCents },
+                    { name: 'Card Terminal Sales', qty: 1, totalCents: shiftCardCents }
+                  ],
+                  subtotalCents: todayRevenueCents,
+                  totalCents: todayRevenueCents,
+                  paidCents: todayRevenueCents
+                })}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg"
+              >
+                <Printer className="w-4 h-4" /> Print Shift Z-Report
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Fullscreen Customer KHQR Scan Standee Modal */}
-        {khqrZoomOpen && (
+        {khqrZoomOpen && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md grid place-items-center p-4"
+            className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-backdrop"
             onClick={() => setKhqrZoomOpen(false)}
           >
             <div
-              className="w-full max-w-md rounded-3xl overflow-hidden bg-white text-slate-950 shadow-2xl border-4 border-[#E1232E]"
+              className="w-full max-w-sm sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl bg-white text-slate-950 shadow-2xl border-4 border-[#E1232E] animate-modal-pop"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="bg-[#E1232E] px-6 py-4 flex items-center justify-between text-white">
+              <div className="bg-[#E1232E] px-5 py-3.5 flex items-center justify-between text-white">
                 <div>
-                  <div className="font-black text-2xl tracking-wider leading-none">KHQR</div>
-                  <div className="text-xs font-bold opacity-90 mt-1">ABA · BAKONG · ALL CAMBODIA BANKS</div>
+                  <div className="font-black text-xl tracking-wider leading-none">KHQR</div>
+                  <div className="text-[11px] font-bold opacity-90 mt-0.5">ABA · BAKONG · ALL CAMBODIA BANKS</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setKhqrZoomOpen(false)}
-                  className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center transition"
+                  className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center transition"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="px-6 py-4 border-b-2 border-dashed border-slate-200 flex items-end justify-between">
+              <div className="px-5 py-3 border-b-2 border-dashed border-slate-200 flex items-end justify-between">
                 <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club · Stadium 9v9</div>
-                  <div className="text-4xl font-black text-slate-950 tabular leading-none mt-1">{money(grandTotal)}</div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club · Stadium 9v9</div>
+                  <div className="text-3xl font-black text-slate-950 tabular leading-none mt-1">{money(grandTotal)}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-black text-[#E1232E] tabular">{fmtKhr(grandTotal)}</div>
-                  <div className="text-xs font-bold text-slate-500">{customerName}</div>
+                  <div className="text-base font-black text-[#E1232E] tabular">{fmtKhr(grandTotal)}</div>
+                  <div className="text-[11px] font-bold text-slate-500">{customerName}</div>
                 </div>
               </div>
 
-              <div className="p-6 flex flex-col items-center gap-4 bg-white">
-                <div className="relative p-3 rounded-3xl border-2 border-slate-200 bg-white shadow-lg">
+              <div className="p-4 sm:p-5 flex flex-col items-center gap-3 bg-white">
+                <div className="relative p-2.5 rounded-3xl border-2 border-slate-200 bg-white shadow-md">
                   {!qrImgErr ? (
                     <img
                       src={khqrSrc}
                       alt="Fullscreen KHQR Payment Code"
                       onError={() => setQrImgErr(true)}
-                      className="w-60 h-60 sm:w-72 sm:h-72 max-w-full object-contain rounded-2xl"
+                      className="w-52 h-52 sm:w-64 sm:h-64 max-w-full object-contain rounded-2xl"
                     />
                   ) : (
-                    <div className="w-60 h-60 sm:w-72 sm:h-72 grid place-items-center bg-slate-50 rounded-2xl">
-                      <QrCode className="w-48 h-48 sm:w-56 sm:h-56 text-slate-950" />
+                    <div className="w-52 h-52 sm:w-64 sm:h-64 grid place-items-center bg-slate-50 rounded-2xl">
+                      <QrCode className="w-40 h-40 sm:w-48 sm:h-48 text-slate-950" />
                     </div>
                   )}
                   {!customKhqr && (
-                    <span className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-[#E1232E] text-white border-4 border-white font-black text-lg grid place-items-center shadow-xl pointer-events-none">
+                    <span className="absolute inset-0 m-auto w-11 h-11 rounded-full bg-[#E1232E] text-white border-4 border-white font-black text-base grid place-items-center shadow-xl pointer-events-none">
                       $
                     </span>
+                  )}
+                </div>
+
+                <div className="w-full flex items-center justify-between gap-2 text-xs px-1">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold cursor-pointer transition">
+                    <Upload className="w-3.5 h-3.5 text-[#E1232E]" /> {customKhqr ? 'Change My KHQR' : 'Upload My KHQR'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadKhqr} className="hidden" />
+                  </label>
+                  {customKhqr ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomKhqr('');
+                        setQrImgErr(false);
+                        try { localStorage.removeItem('sunny_pos_khqr_img'); } catch { /* ignore */ }
+                      }}
+                      className="text-red-600 hover:underline font-bold"
+                    >
+                      Reset Auto QR
+                    </button>
+                  ) : (
+                    <span className="text-slate-500 font-semibold">Waiting for scan…</span>
                   )}
                 </div>
 
@@ -1068,7 +1209,7 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setKhqrZoomOpen(false)}
-                    className="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-sm transition"
+                    className="py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-sm transition"
                   >
                     Close
                   </button>
@@ -1079,20 +1220,21 @@ export function DashboardPage() {
                       setKhqrZoomOpen(false);
                       await handleCharge();
                     }}
-                    className="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition"
+                    className="py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition"
                   >
                     ✓ Paid · Complete Sale
                   </button>
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Thermal Paper POS Receipt Popup */}
         {receiptModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm grid place-items-center p-4" onClick={() => setReceiptModal(null)}>
-            <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-[#0d172a] border border-emerald-500/50 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm grid place-items-center p-4 animate-backdrop" onClick={() => setReceiptModal(null)}>
+            <div className="w-full max-w-sm rounded-3xl overflow-hidden bg-[#0d172a] border border-emerald-500/50 shadow-2xl animate-modal-pop" onClick={(e) => e.stopPropagation()}>
               {/* Paid Header Banner */}
               <div className="bg-gradient-to-r from-emerald-500 to-teal-400 p-4 text-slate-950 text-center">
                 <CheckCircle2 className="w-10 h-10 mx-auto mb-1" />

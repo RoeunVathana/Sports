@@ -40,7 +40,7 @@ function statusMeta(status) {
 }
 
 export function SchedulePage() {
-  const { me, addToast, t, promptDialog } = useApp();
+  const { me, addToast, t, promptDialog, heroCoverUrl } = useApp();
   const [matches, setMatches] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [detail, setDetail] = useState(null);
@@ -189,11 +189,13 @@ export function SchedulePage() {
                 >
                   {/* Top Stadium Banner Image */}
                   <div className="relative h-32 overflow-hidden bg-slate-900">
-                    <img
-                      src="/assets/stadium-hero.jpg"
-                      alt=""
-                      className="w-full h-full object-cover opacity-55 group-hover:scale-105 transition duration-500"
-                    />
+                    {heroCoverUrl && (
+                      <img
+                        src={heroCoverUrl}
+                        alt=""
+                        className="w-full h-full object-cover opacity-55 group-hover:scale-105 transition duration-500"
+                      />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0d1629] via-[#0d1629]/55 to-black/35" />
                     <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${meta.bar}`} />
 

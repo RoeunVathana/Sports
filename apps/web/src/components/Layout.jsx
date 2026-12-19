@@ -2,32 +2,54 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ShoppingBag, X, Send, Sparkles, Home, Calendar, Shield, MapPin, Package,
-  Trophy, Users, CheckCircle2, AlertCircle, Info, Clock, Phone
+  Trophy, Users, CheckCircle2, AlertCircle, Info, Clock, Phone, Menu, CreditCard, LogOut
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 
-function ToastStack({ toasts }) {
+function ToastStack({ toasts, onDismiss, t }) {
   if (!toasts?.length) return null;
   return (
-    <div className="fixed top-20 right-4 z-[60] space-y-2 max-w-xs w-full pointer-events-none">
+    <div className="fixed top-20 inset-x-3 sm:left-auto sm:right-4 z-[9998] space-y-2.5 sm:max-w-sm sm:w-full pointer-events-none">
       {toasts.map((item) => {
         const isErr = item.tone === 'error';
         const isOk = item.tone === 'success';
         const Icon = isErr ? AlertCircle : isOk ? CheckCircle2 : Info;
+        const label = isErr ? t('Failed') : isOk ? t('Success') : t('Notice');
         return (
           <div
             key={item.id}
-            className={`animate-toast pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold border backdrop-blur-xl shadow-2xl ${
+            className={`animate-toast pointer-events-auto relative overflow-hidden flex items-start gap-3 p-3.5 rounded-2xl border backdrop-blur-2xl shadow-2xl ${
               isErr
-                ? 'bg-red-950/92 border-red-500/50 text-red-100'
+                ? 'bg-gradient-to-r from-red-950/95 to-[#160a12]/95 border-red-500/60 text-red-100'
                 : isOk
-                  ? 'bg-emerald-950/92 border-emerald-400/50 text-emerald-100'
-                  : 'bg-[#0f192d]/95 border-indigo-400/40 text-slate-100'
+                  ? 'bg-gradient-to-r from-emerald-950/95 to-[#071916]/95 border-emerald-400/60 text-emerald-50'
+                  : 'bg-gradient-to-r from-[#0f192d]/95 to-[#091021]/95 border-indigo-400/50 text-slate-100'
             }`}
           >
-            <Icon className={`w-4 h-4 shrink-0 ${isErr ? 'text-red-400' : isOk ? 'text-emerald-400' : 'text-sky-400'}`} />
-            <span className="leading-snug">{item.message}</span>
+            <div className={`w-8 h-8 rounded-xl grid place-items-center shrink-0 ${
+              isErr ? 'bg-red-500/20 text-red-400' : isOk ? 'bg-emerald-500/20 text-emerald-400' : 'bg-sky-500/20 text-sky-400'
+            }`}>
+              <Icon className="w-4 h-4" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className={`text-[10px] font-black uppercase tracking-wider ${
+                isErr ? 'text-red-300' : isOk ? 'text-emerald-300' : 'text-sky-300'
+              }`}>
+                {label}
+              </div>
+              <div className="text-xs sm:text-sm font-bold leading-snug break-words mt-0.5">{item.message}</div>
+            </div>
+            {onDismiss && (
+              <button
+                type="button"
+                onClick={() => onDismiss(item.id)}
+                className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center text-slate-300 shrink-0 transition"
+                aria-label="Close alert"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         );
       })}
@@ -82,8 +104,8 @@ function SunnyAIWidget() {
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black grid place-items-center shadow">☀</div>
               <div>
-                <div className="font-black text-sm text-white">Sunny AI Concierge</div>
-                <div className="text-[11px] text-emerald-300 font-semibold">Instant 9v9 booking &amp; club help</div>
+                <div className="font-black text-sm text-white">{t('Sunny AI Concierge')}</div>
+                <div className="text-[11px] text-emerald-300 font-semibold">{t('Instant 9v9 booking & club help')}</div>
               </div>
             </div>
             <button onClick={() => setOpen(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center transition">
@@ -123,16 +145,21 @@ function SunnyAIWidget() {
 }
 
 export function Layout({ children }) {
-  const { me, cart, isStaff, toasts, lang, toggleLang, t } = useApp();
+  const { me, cart, isStaff, toasts, dismissToast, lang, toggleLang, logout, t } = useApp();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const inAdmin = (pathname.startsWith('/admin') || pathname.startsWith('/dashboard')) && isStaff;
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   if (inAdmin) {
     return (
       <>
         {children}
-        <ToastStack toasts={toasts} />
+        <ToastStack toasts={toasts} onDismiss={dismissToast} t={t} />
       </>
     );
   }
@@ -226,11 +253,175 @@ export function Layout({ children }) {
                 </Link>
               </div>
             )}
+
+            {/* Mobile Menu Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle mobile menu"
+              className={`md:hidden w-9 h-9 rounded-full border grid place-items-center shrink-0 transition-all duration-200 active:scale-90 ${
+                mobileMenuOpen
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 rotate-90'
+                  : 'bg-white/[0.07] border-white/15 hover:border-emerald-400 text-slate-100'
+              }`}
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
+        </div>
+
+        {/* Mobile Sub-Navbar Strip (Smooth Horizontal Scroll) */}
+        <div className="md:hidden border-t border-white/[0.06] bg-[#040812]/90 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar touch-pan-x scroll-smooth">
+          {[
+            ['/', 'Home', true],
+            ['/stadium', 'Stadiums', false],
+            ['/schedule', 'Schedule', false],
+            ['/tournament', 'Tournament', false],
+            ['/shop', 'Shop', false],
+            ['/community', 'Community', false]
+          ].map(([to, lbl, isEnd]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={isEnd}
+              className={({ isActive }) =>
+                `px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
+                  isActive
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-md shadow-emerald-500/25'
+                    : 'bg-white/[0.05] text-slate-300 border border-white/[0.08] hover:text-white'
+                }`
+              }
+            >
+              {t(lbl)}
+            </NavLink>
+          ))}
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-6 pb-28 md:pb-14">
+      {/* Mobile Slide-In Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end animate-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-72 max-w-[85vw] h-full bg-[#080f1e] border-l border-white/10 p-4 flex flex-col justify-between shadow-2xl overflow-y-auto animate-drawer-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2">
+                  <img src="/icons/club-logo.png" alt="" className="w-8 h-8 rounded-xl" />
+                  <div>
+                    <div className="font-black text-sm text-white">Sunny Sport Club</div>
+                    <div className="text-[10px] text-emerald-400 font-bold">Stadium 9v9</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 grid place-items-center text-slate-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                {[
+                  ['/', 'Home', Home],
+                  ['/stadium', 'Stadiums', MapPin],
+                  ['/schedule', 'Schedule', Calendar],
+                  ['/tournament', 'Tournament', Trophy],
+                  ['/shop', 'Shop', ShoppingBag],
+                  ['/community', 'Community', Users],
+                  ['/orders', 'Orders', Package]
+                ].map(([to, lbl, Icon]) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${
+                        isActive
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black'
+                          : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                      }`
+                    }
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{t(lbl)}</span>
+                  </NavLink>
+                ))}
+              </div>
+
+              {isStaff && (
+                <div className="pt-2 border-t border-white/10 space-y-1.5">
+                  <div className="px-2 text-[10px] font-black uppercase tracking-widest text-slate-500">Staff &amp; Admin</div>
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-sm font-extrabold"
+                  >
+                    <Shield className="w-4 h-4" /> {t('Admin Panel')}
+                  </Link>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-indigo-300 text-sm font-extrabold"
+                  >
+                    <CreditCard className="w-4 h-4" /> POS Register
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-2">
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="w-full py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-extrabold text-slate-200 flex items-center justify-between"
+              >
+                <span>Language</span>
+                <span className="text-emerald-400">{lang === 'km' ? 'ភាសាខ្មែរ (KM)' : 'English (EN)'}</span>
+              </button>
+
+              {me ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMobileMenuOpen(false);
+                    await logout();
+                    navigate('/');
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                >
+                  <LogOut className="w-4 h-4" /> {t('Sign out')}
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2.5 rounded-xl bg-white/10 text-center text-xs font-bold text-white"
+                  >
+                    {t('Sign in')}
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2.5 rounded-xl bg-emerald-500 text-center text-xs font-black text-slate-950"
+                  >
+                    {t('Join')}
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main key={pathname} className="flex-1 w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-6 pb-28 md:pb-14 animate-page-enter">
         {children}
       </main>
 
@@ -252,19 +443,19 @@ export function Layout({ children }) {
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-black uppercase tracking-widest text-slate-300">Explore</div>
+              <div className="text-xs font-black uppercase tracking-widest text-slate-300">{t('Explore')}</div>
               <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-400">
-                <Link to="/stadium" className="hover:text-emerald-300 transition">9v9 Stadiums</Link>
-                <Link to="/schedule" className="hover:text-emerald-300 transition">Match Schedule</Link>
-                <Link to="/tournament" className="hover:text-emerald-300 transition">Tournaments</Link>
-                <Link to="/shop" className="hover:text-emerald-300 transition">Sports Shop</Link>
-                <Link to="/community" className="hover:text-emerald-300 transition">Match Finder</Link>
-                <Link to="/profile" className="hover:text-emerald-300 transition">My Account</Link>
+                <Link to="/stadium" className="hover:text-emerald-300 transition">{t('9v9 Stadiums')}</Link>
+                <Link to="/schedule" className="hover:text-emerald-300 transition">{t('Match Schedule')}</Link>
+                <Link to="/tournament" className="hover:text-emerald-300 transition">{t('Tournaments')}</Link>
+                <Link to="/shop" className="hover:text-emerald-300 transition">{t('Sports Shop')}</Link>
+                <Link to="/community" className="hover:text-emerald-300 transition">{t('Match Finder')}</Link>
+                <Link to="/profile" className="hover:text-emerald-300 transition">{t('My Account')}</Link>
               </div>
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-black uppercase tracking-widest text-slate-300">Stadium Info</div>
+              <div className="text-xs font-black uppercase tracking-widest text-slate-300">{t('Stadium Info')}</div>
               <div className="space-y-1.5 text-xs text-slate-400">
                 <div className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Street 271, Sen Sok, Phnom Penh</div>
                 <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Daily 08:00 AM – 10:00 PM</div>
@@ -309,7 +500,7 @@ export function Layout({ children }) {
         ))}
       </nav>
 
-      <ToastStack toasts={toasts} />
+      <ToastStack toasts={toasts} onDismiss={dismissToast} t={t} />
       <SunnyAIWidget />
     </div>
   );

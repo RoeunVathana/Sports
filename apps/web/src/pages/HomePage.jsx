@@ -136,9 +136,9 @@ export function HomePage() {
               {quickOpen && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setQuickOpen(false)} />
-                  <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2.5 w-56 rounded-2xl bg-[#0b1325]/95 backdrop-blur-xl border border-emerald-500/35 shadow-2xl p-2 space-y-1 z-40">
+                  <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2.5 w-56 rounded-2xl bg-[#0b1325]/95 backdrop-blur-xl border border-emerald-500/35 shadow-2xl p-2 space-y-1 z-40 animate-modal-pop">
                     <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                      Quick Actions
+                      {t('Quick Actions')}
                     </div>
                     <Link
                       to="/stadium"
@@ -152,7 +152,7 @@ export function HomePage() {
                       onClick={() => setQuickOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-emerald-500/15 text-sm font-bold text-slate-100 hover:text-emerald-300 transition"
                     >
-                      <Flame className="w-4 h-4 text-amber-400" /> Find Match / Post
+                      <Flame className="w-4 h-4 text-amber-400" /> {t('Find Match / Post')}
                     </Link>
                     <Link
                       to="/tournament"
@@ -188,28 +188,29 @@ export function HomePage() {
         </div>
 
         {/* Live Availability Preview */}
-        <aside className="relative z-10 lg:col-span-5 p-5 rounded-2xl bg-[#0b1322]/85 backdrop-blur-xl border border-slate-700/60 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        <aside className="relative z-10 lg:col-span-5 p-5 rounded-3xl bg-gradient-to-b from-[#0d172c]/92 to-[#070d1b]/95 backdrop-blur-2xl border border-emerald-400/25 shadow-2xl space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> {t('LIVE AVAILABILITY')}
             </span>
-            <span className="text-sm text-slate-300">{fmtDate(`${today}T00:00:00`)}</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-xs font-bold text-slate-300">{fmtDate(`${today}T00:00:00`)}</span>
           </div>
           <div>
-            <h3 className="font-extrabold text-xl">{pitches[0]?.name || 'Sunny Stadium 9v9'}</h3>
-            <p className="text-sm text-slate-400">{t('Open floodlight slots ready today:')}</p>
+            <h3 className="font-black text-xl text-white">{pitches[0]?.name || 'Sunny Stadium 9v9'}</h3>
+            <p className="text-xs sm:text-sm text-slate-400">{t('Open floodlight slots ready today:')}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {liveSlots.map((s) => (
               <Link
                 key={s.hour}
                 to="/stadium"
-                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/15 border border-slate-800 hover:border-emerald-500/50 transition"
+                className="group flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/60 transition-all hover:-translate-y-0.5"
               >
-                <span className="font-bold text-xs sm:text-sm whitespace-nowrap">
+                <span className="font-bold text-xs sm:text-sm text-slate-100 group-hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {(s.slotHours || 1) > 1 ? `${hourLabel(s.hour)} – ${hourLabel(s.hour + s.slotHours)}` : hourLabel(s.hour)}
                 </span>
-                <span className="font-extrabold text-xs text-emerald-400 tabular">{money(s.priceCents)}</span>
+                <span className="font-black text-xs text-emerald-400 tabular">{money(s.priceCents)}</span>
               </Link>
             ))}
           </div>

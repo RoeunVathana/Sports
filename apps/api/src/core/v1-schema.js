@@ -312,6 +312,20 @@ create table if not exists site_settings (
   updated_by bigint references users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+
+create table if not exists finance_transactions (
+  id bigserial primary key,
+  kind text not null check (kind in ('INCOME','EXPENSE')),
+  category text not null default 'General',
+  title text not null,
+  amount_cents integer not null check (amount_cents > 0),
+  payment_method text not null default 'Cash',
+  tx_date text not null,
+  note text not null default '',
+  created_by bigint references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_finance_tx_date on finance_transactions(tx_date desc, id desc);
 `;
 
 export async function seedV1() {

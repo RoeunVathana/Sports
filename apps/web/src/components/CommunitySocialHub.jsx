@@ -38,7 +38,7 @@ function relTime(iso) {
 }
 
 export function CommunityFeed({ teams = [] }) {
-  const { me, isStaff, addToast, confirmDialog } = useApp();
+  const { me, isStaff, addToast, confirmDialog, t } = useApp();
   const navigate = useNavigate();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -321,7 +321,7 @@ export function CommunityFeed({ teams = [] }) {
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${km.badge}`}>
-                            {km.label}
+                            {t(km.label)}
                           </span>
                           {isMatchPost && (
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
@@ -420,7 +420,7 @@ export function CommunityFeed({ teams = [] }) {
                               }`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              {p.joinedByMe ? 'Joined ✓' : p.kind === 'FIND_MATCH' ? 'Challenge Match' : "I'm In!"}
+                              {p.joinedByMe ? t('Joined ✓') : p.kind === 'FIND_MATCH' ? t('Challenge Match') : t("I'm In!")}
                             </button>
                           )}
 
@@ -429,7 +429,7 @@ export function CommunityFeed({ teams = [] }) {
                               to="/stadium"
                               className="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 border border-indigo-500/35 text-indigo-200 hover:text-white text-xs font-bold transition"
                             >
-                              Book Pitch →
+                              {t('Book Pitch →')}
                             </Link>
                           )}
                         </div>
@@ -626,10 +626,12 @@ export function CommunityFeed({ teams = [] }) {
 }
 
 export function CommunityLiveChat() {
-  const { me, isStaff, addToast } = useApp();
+  const { me, isStaff, addToast, t } = useApp();
   const navigate = useNavigate();
   const [channel, setChannel] = useState('find-match');
   const [messages, setMessages] = useState([]);
+  const [onlineCount, setOnlineCount] = useState(1);
+  const [liveConnected, setLiveConnected] = useState(false);
   const [text, setText] = useState('');
   const [matchTag, setMatchTag] = useState('');
   const [sending, setSending] = useState(false);
@@ -644,8 +646,45 @@ export function CommunityLiveChat() {
 
   useEffect(() => {
     loadChat(channel);
-    const id = setInterval(() => loadChat(channel), 4000);
-    return () => clearInterval(id);
+    let es = null;
+    if (typeof EventSource !== 'undefined') {
+      es = new EventSource(`/api/v1/community/chat/stream?channel=${encodeURIComponent(channel)}`);
+      es.addEventListener('connected', (e) => {
+        setLiveConnected(true);
+        try {
+          const d = JSON.parse(e.data);
+          if (d.onlineCount) setOnlineCount(d.onlineCount);
+        } catch { /* ignore */ }
+      });
+      es.addEventListener('presence', (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          if (d.onlineCount !== undefined) setOnlineCount(Math.max(1, d.onlineCount));
+        } catch { /* ignore */ }
+      });
+      es.addEventListener('message', (e) => {
+        try {
+          const { message } = JSON.parse(e.data);
+          if (!message) return;
+          setMessages((prev) => (prev.some((m) => Number(m.id) === Number(message.id)) ? prev : [...prev, message]));
+        } catch { /* ignore */ }
+      });
+      es.addEventListener('delete', (e) => {
+        try {
+          const { id } = JSON.parse(e.data);
+          setMessages((prev) => prev.filter((m) => Number(m.id) !== Number(id)));
+        } catch { /* ignore */ }
+      });
+      es.onerror = () => setLiveConnected(false);
+    }
+    const fallback = setInterval(() => {
+      if (!es || es.readyState !== 1) loadChat(channel);
+    }, 10_000);
+    return () => {
+      clearInterval(fallback);
+      es?.close();
+      setLiveConnected(false);
+    };
   }, [channel]);
 
   useEffect(() => {
@@ -667,7 +706,7 @@ export function CommunityLiveChat() {
         method: 'POST',
         body: { channel, body: clean, matchTag }
       });
-      setMessages((prev) => [...prev, res.message]);
+      setMessages((prev) => (prev.some((m) => Number(m.id) === Number(res.message.id)) ? prev : [...prev, res.message]));
       setText('');
       setMatchTag('');
     } catch (err) {
@@ -691,7 +730,7 @@ export function CommunityLiveChat() {
       {/* Left Channel Rail */}
       <aside className="lg:col-span-3 p-4 rounded-3xl bg-[#0b1325] border border-slate-800 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-black uppercase tracking-wider text-emerald-400">Live Chat Rooms</span>
+          <span className="text-xs font-black uppercase tracking-wider text-emerald-400">{t('Live Chat Rooms')}</span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE
           </span>
@@ -718,10 +757,10 @@ export function CommunityLiveChat() {
         </div>
 
         <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 space-y-2 text-xs">
-          <div className="font-extrabold text-indigo-300">Ready to kick off?</div>
+          <div className="font-extrabold text-indigo-300">{t('Ready to kick off?')}</div>
           <p className="text-slate-400 text-[11px]">Found an opponent or squad in chat? Lock your 9v9 pitch right away.</p>
           <Link to="/stadium" className="block text-center py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-            Book 9v9 Stadium →
+            {t('Book 9v9 Stadium →')}
           </Link>
         </div>
       </aside>
@@ -735,7 +774,10 @@ export function CommunityLiveChat() {
             </div>
             <div className="text-xs text-slate-400">{activeChannel.desc}</div>
           </div>
-          <span className="text-[11px] font-bold text-slate-400">{messages.length} messages · Auto-syncs live</span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+            <span className={`w-2 h-2 rounded-full ${liveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            {liveConnected ? `Real-Time · ${onlineCount} online` : 'Syncing…'} · {messages.length} msgs
+          </span>
         </div>
 
         {/* Messages */}
@@ -788,7 +830,7 @@ export function CommunityLiveChat() {
         {/* Quick Match Tag Pills + Send Input */}
         <div className="p-3.5 bg-[#080f1e] border-t border-slate-800 space-y-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-bold uppercase text-slate-500">Quick Tag:</span>
+            <span className="text-[10px] font-bold uppercase text-slate-500">{t('Quick Tag:')}</span>
             {QUICK_TAGS.map((tag) => (
               <button
                 key={tag}
@@ -817,7 +859,7 @@ export function CommunityLiveChat() {
               disabled={sending}
               className="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 disabled:opacity-50 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shadow-glow transition"
             >
-              <Send className="w-3.5 h-3.5" /> Send
+              <Send className="w-3.5 h-3.5" /> {t('Send')}
             </button>
           </form>
         </div>

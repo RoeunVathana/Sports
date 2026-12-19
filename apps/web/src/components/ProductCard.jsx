@@ -151,7 +151,7 @@ export function ProductCard({ product, onAdd, t = (s) => s, linkToShop = false }
           <div className="text-right">
             <div className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold ${outOfStock ? 'text-red-400' : lowStock ? 'text-amber-300' : 'text-emerald-300'}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${outOfStock ? 'bg-red-400' : lowStock ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
-              {outOfStock ? 'Sold out' : `${stock} left`}
+              {outOfStock ? t('Sold out') : `${stock} ${t('left')}`}
             </div>
             {!outOfStock && (
               <div className="w-20 h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1 ml-auto">
@@ -178,7 +178,7 @@ export function ProductCard({ product, onAdd, t = (s) => s, linkToShop = false }
               }`}
             >
               {justAdded ? (
-                <><Check className="w-4 h-4 stroke-[3]" /> Added!</>
+                <><Check className="w-4 h-4 stroke-[3]" /> {t('Added!')}</>
               ) : (
                 <><ShoppingBag className="w-3.5 h-3.5" /> {outOfStock ? t('Out of Stock') : t('+ Add')}</>
               )}
@@ -191,7 +191,7 @@ export function ProductCard({ product, onAdd, t = (s) => s, linkToShop = false }
               className={`${onAdd ? 'px-3' : 'flex-1'} py-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 hover:text-white text-xs font-extrabold flex items-center justify-center gap-1 transition`}
               title="Open in Sports Shop"
             >
-              {onAdd ? <ArrowUpRight className="w-4 h-4" /> : <>Shop Now <ArrowUpRight className="w-3.5 h-3.5" /></>}
+              {onAdd ? <ArrowUpRight className="w-4 h-4" /> : <>{t('Shop Now')} <ArrowUpRight className="w-3.5 h-3.5" /></>}
             </Link>
           )}
         </div>

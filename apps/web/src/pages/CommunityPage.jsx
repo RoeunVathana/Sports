@@ -16,7 +16,7 @@ const ACCENTS = [
 ];
 
 export function CommunityPage() {
-  const { me, addToast, heroCoverUrl } = useApp();
+  const { me, addToast, heroCoverUrl, t } = useApp();
   const navigate = useNavigate();
   const [players, setPlayers] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -75,9 +75,9 @@ export function CommunityPage() {
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
             <Shield className="w-3.5 h-3.5" /> Stadium 9v9 · Community &amp; Official Squads
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black mt-2">Club Community &amp; Match Finder</h1>
+          <h1 className="text-3xl sm:text-4xl font-black mt-2">{t('Club Community & Match Finder')}</h1>
           <p className="text-slate-400 text-base">
-            Post match challenges, chat live to find opponents or players, and explore official club teams &amp; 3D player cards.
+            {t('Post match challenges, chat live to find opponents or players, and explore official club teams & 3D player cards.')}
           </p>
         </div>
       </div>
@@ -85,9 +85,9 @@ export function CommunityPage() {
       {/* Community Mode Tabs: Match Finder Feed · Live Club Chat · Teams & 3D Players */}
       <div className="flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[#0b1325] border border-slate-800 w-full sm:w-fit">
         {[
-          ['feed', 'Match Finder Feed', Flame],
-          ['chat', 'Live Match Chat', MessageCircle],
-          ['squads', `Teams (${teams.length}) & 3D Players (${players.length})`, Shield]
+          ['feed', t('Match Finder Feed'), Flame],
+          ['chat', t('Live Match Chat'), MessageCircle],
+          ['squads', `${t('Teams')} (${teams.length}) & ${t('Players')} (${players.length})`, Shield]
         ].map(([id, lbl, Icon]) => (
           <button
             key={id}
@@ -113,7 +113,7 @@ export function CommunityPage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-xl font-black">
-                Registered Teams <span className="text-emerald-400">({teams.length})</span>
+                {t('Registered Teams')} <span className="text-emerald-400">({teams.length})</span>
               </h2>
               {selectedTeamId !== 'all' && (
                 <button
@@ -121,7 +121,7 @@ export function CommunityPage() {
                   onClick={() => setSelectedTeamId('all')}
                   className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-emerald-500 hover:text-slate-950 text-xs font-extrabold transition"
                 >
-                  Show All Players ({players.length})
+                  {t('Show All Players')} ({players.length})
                 </button>
               )}
             </div>
@@ -210,7 +210,7 @@ export function CommunityPage() {
                                 : 'bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/35'
                             }`}
                           >
-                            {role ? <><LogOut className="w-3.5 h-3.5" /> Leave Team</> : <><Users className="w-3.5 h-3.5" /> Join Squad</>}
+                            {role ? <><LogOut className="w-3.5 h-3.5" /> {t('Leave Team')}</> : <><Users className="w-3.5 h-3.5" /> {t('Join Squad')}</>}
                           </button>
                         </div>
                       </div>
@@ -226,7 +226,7 @@ export function CommunityPage() {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black">
-                  {activeTeam ? `${activeTeam.name} · 3D Squad Cards` : 'Featured 3D Player Cards'}{' '}
+                  {activeTeam ? `${activeTeam.name} · 3D Squad Cards` : t('Featured 3D Player Cards')}{' '}
                   <span className="text-emerald-400">({visiblePlayers.length})</span>
                 </h2>
                 <p className="text-xs text-slate-400">Move cursor or touch any card for 3D holographic tilt · View-only official roster</p>

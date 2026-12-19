@@ -12,6 +12,7 @@ import { PlayerCard3D, PlayerRatingControls } from '../components/PlayerCard3D.j
 import { TournamentBracket } from '../components/TournamentBracket.jsx';
 import { FriendlyResultsSection } from '../components/FriendlyResultsSection.jsx';
 import { AdminReportsSection } from '../components/AdminReportsSection.jsx';
+import { AdminFinanceSection } from '../components/AdminFinanceSection.jsx';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { PitchHoursManagerModal } from '../components/PitchHoursManagerModal.jsx';
 
@@ -478,10 +479,10 @@ export function AdminPage() {
                     <button
                       type="button"
                       onClick={() => openEditor('heroCover')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 hover:bg-emerald-500 text-emerald-200 hover:text-slate-950 border border-emerald-400/45 backdrop-blur-md transition shadow"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300 shadow-glow transition"
                       title="Upload, update, or delete website hero background cover"
                     >
-                      <ImageIcon className="w-3.5 h-3.5" /> Edit Cover
+                      <ImageIcon className="w-3.5 h-3.5" /> {t('Edit Cover')}
                     </button>
                   </div>
                 </div>
@@ -639,43 +640,59 @@ export function AdminPage() {
             </section>
 
             {/* Bottom 2-Panel Strip: Platform Standings + Activity Updates */}
-            <div className="grid md:grid-cols-2 gap-5">
-              <section className="p-5 rounded-3xl bg-[#0d1322] border border-slate-800/80 space-y-3">
+            <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
+              <section className="p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-[#0e1629] to-[#090f1d] border border-white/10 shadow-card space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-base">{t('Platform Overview')}</h3>
-                  <Link to="/admin/ledger" className="text-sm font-bold text-indigo-400 hover:underline">{t('Ledger')} →</Link>
+                  <h3 className="font-black text-base text-white">{t('Platform Overview')}</h3>
+                  <Link to="/admin/ledger" className="text-xs font-extrabold text-emerald-400 hover:underline">{t('Ledger')} →</Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    ['Members', data.stats.users, '/admin/users', 'text-indigo-400'],
-                    ['Active Venues', data.metrics?.activeVenues ?? 1, '/admin/venues', 'text-emerald-400'],
-                    ['Open Disputes', data.metrics?.openDisputes ?? 0, '/admin/disputes', 'text-amber-400'],
-                    ['Unpaid Balance', money(data.metrics?.unpaidBalancesCents ?? 0), '/admin/live-ops', 'text-rose-400']
-                  ].map(([lbl, val, to, color]) => (
-                    <Link key={lbl} to={to} className="p-3.5 rounded-2xl bg-[#131b2e] hover:bg-[#18233b] border border-slate-800/80 transition">
-                      <div className={`text-xl font-black tabular ${color}`}>{val}</div>
-                      <div className="text-xs text-slate-300 font-semibold mt-0.5">{t(lbl)}</div>
+                    ['Members', data.stats.users, '/admin/users', 'text-indigo-300', 'from-indigo-500 to-blue-400', '👥'],
+                    ['Active Venues', data.metrics?.activeVenues ?? 1, '/admin/venues', 'text-emerald-300', 'from-emerald-400 to-teal-400', '🏟️'],
+                    ['Open Disputes', data.metrics?.openDisputes ?? 0, '/admin/disputes', 'text-amber-300', 'from-amber-400 to-orange-400', '🛡️'],
+                    ['Unpaid Balance', money(data.metrics?.unpaidBalancesCents ?? 0), '/admin/live-ops', 'text-rose-300', 'from-rose-500 to-pink-500', '💳']
+                  ].map(([lbl, val, to, color, bar, icon]) => (
+                    <Link
+                      key={lbl}
+                      to={to}
+                      className="group relative overflow-hidden p-3.5 rounded-2xl bg-[#111b30]/90 hover:bg-[#16233d] border border-white/[0.08] hover:border-emerald-400/40 transition-all hover:-translate-y-0.5 shadow-lg"
+                    >
+                      <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r ${bar} opacity-80`} />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className={`text-xl sm:text-2xl font-black tabular leading-none ${color}`}>{val}</div>
+                        <span className="w-7 h-7 rounded-xl bg-white/[0.05] border border-white/10 grid place-items-center text-xs shrink-0 group-hover:scale-110 transition">
+                          {icon}
+                        </span>
+                      </div>
+                      <div className="text-[11px] sm:text-xs text-slate-300 font-bold mt-2 truncate">{t(lbl)}</div>
                     </Link>
                   ))}
                 </div>
               </section>
 
-              <section className="p-5 rounded-3xl bg-[#0d1322] border border-slate-800/80 space-y-3">
+              <section className="p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-[#0e1629] to-[#090f1d] border border-white/10 shadow-card space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-sm">Recent Activity</h3>
-                  <Link to="/admin/audit" className="text-xs font-bold text-indigo-400 hover:underline">Audit Logs →</Link>
+                  <h3 className="font-black text-base text-white">Recent Activity</h3>
+                  <Link to="/admin/audit" className="text-xs font-extrabold text-indigo-300 hover:underline">Audit Logs →</Link>
                 </div>
                 <div className="space-y-2.5">
                   {(data.activity || []).slice(0, 3).map((a) => (
-                    <div key={a.id} className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#131b2e] border border-slate-800/60">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-300 grid place-items-center text-base shrink-0">
+                    <div
+                      key={a.id}
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-[#111b30]/85 hover:bg-[#15223b] border border-white/[0.07] hover:border-emerald-400/35 transition"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/25 to-emerald-500/20 border border-white/10 text-indigo-200 grid place-items-center text-base shrink-0">
                         {a.kind === 'Order' ? '🛍️' : '🏟️'}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-extrabold uppercase text-emerald-400">{a.kind} · {a.status}</div>
-                        <div className="text-xs font-bold truncate">{a.person} — {a.reference}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-300 truncate">{a.kind} · {a.status}</span>
+                        </div>
+                        <div className="text-xs sm:text-sm font-bold text-white truncate mt-0.5">{a.person} — {a.reference}</div>
                       </div>
-                      <span className="text-xs font-black text-slate-200 tabular">
+                      <span className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-black text-emerald-300 tabular shrink-0">
                         {a.kind === 'Order' ? money(a.totalCents) : `${a.hours}h`}
                       </span>
                     </div>
@@ -686,30 +703,37 @@ export function AdminPage() {
           </div>
 
           {/* Right Rail (4 cols) — Score90X Live Match / Stats / Leaderboard */}
-          <aside className="xl:col-span-4 space-y-5">
+          <aside className="xl:col-span-4 space-y-4 sm:space-y-5">
             {/* Live QR Check-In Card */}
-            <div className="p-5 rounded-3xl bg-[#0d1322] border border-slate-800/80 space-y-4 shadow-xl">
+            <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-[#0e1629] to-[#090f1d] border border-emerald-500/25 space-y-4 shadow-card">
               <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base">{t('Live Match Check-In')}</h3>
-                <Link to="/admin/live-ops" className="text-sm font-bold text-indigo-400">{t('Live Ops')}</Link>
+                <h3 className="font-black text-base text-white">{t('Live Match Check-In')}</h3>
+                <Link to="/admin/live-ops" className="text-xs font-extrabold text-emerald-400 hover:underline">{t('Live Ops')} →</Link>
               </div>
-              <div className="p-4 rounded-2xl bg-gradient-to-b from-[#141d34] to-[#0c1222] border border-slate-800 text-center space-y-2">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">QR SCANNER</span>
-                <div className="flex items-center justify-center gap-4 py-1">
-                  <div className="w-11 h-11 rounded-full bg-indigo-500/20 border border-indigo-400/40 grid place-items-center"><QrCode className="w-5 h-5 text-indigo-300" /></div>
-                  <div className="text-2xl font-black tabular">{data.metrics?.liveMatches ?? 0} Live</div>
-                  <div className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/40 grid place-items-center text-lg">🏟️</div>
+              <div className="relative overflow-hidden p-4 rounded-2xl bg-gradient-to-br from-[#121f3a] via-[#0c1528] to-[#071b18] border border-white/10 text-center space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black bg-red-500/20 text-red-300 border border-red-500/40">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" /> QR SCANNER
                 </div>
-                <p className="text-[11px] text-slate-400">Enter customer QR booking code to verify payment & open field access.</p>
+                <div className="flex items-center justify-center gap-4 py-1">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 grid place-items-center shadow-lg">
+                    <QrCode className="w-5 h-5 text-indigo-300" />
+                  </div>
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-black text-white tabular leading-none">{data.metrics?.liveMatches ?? 0} Live</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mt-1">Active Today</div>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 grid place-items-center text-lg shadow-lg">🏟️</div>
+                </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">Enter customer QR booking code to verify payment &amp; open field access.</p>
               </div>
-              <form onSubmit={handleQuickCheckIn} className="space-y-2">
+              <form onSubmit={handleQuickCheckIn} className="space-y-2.5">
                 <input
                   value={quickQr}
                   onChange={(e) => setQuickQr(e.target.value)}
                   placeholder="Enter QR code (e.g. S9V9-XXXXXX)"
-                  className="w-full rounded-xl bg-[#131b2e] border border-slate-700 px-3.5 py-2 text-xs font-mono outline-none focus:border-indigo-500"
+                  className="w-full rounded-xl bg-[#070d1a] border border-slate-700 focus:border-emerald-400 px-3.5 py-2.5 text-xs font-mono text-white outline-none transition"
                 />
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-110 text-white font-extrabold text-sm transition">
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-emerald-500 hover:brightness-110 active:scale-[0.99] text-white font-black text-sm shadow-lg transition">
                   {t('Verify & Check In →')}
                 </button>
               </form>
@@ -762,6 +786,8 @@ export function AdminPage() {
         <FriendlyResultsSection adminMode />
       ) : tab === 'reports' ? (
         <AdminReportsSection />
+      ) : tab === 'finance' ? (
+        <AdminFinanceSection />
       ) : tab === 'coupons' ? (
         <div className="space-y-5">
           <form
@@ -2223,6 +2249,32 @@ export function AdminPage() {
                   aspect="16:9"
                   panorama
                 />
+
+                {/* 1-Click Quick Cover Presets */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Quick Stadium Presets
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ['Floodlight Stadium', '/assets/stadium-hero.jpg'],
+                      ['360° Arena Wide', '/assets/stadium-360.jpg']
+                    ].map(([lbl, src]) => (
+                      <button
+                        key={src}
+                        type="button"
+                        onClick={() => setForm({ ...form, heroCover: src })}
+                        className={`group relative h-16 rounded-xl overflow-hidden border text-left transition ${
+                          form.heroCover === src ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-slate-700 hover:border-emerald-400/60'
+                        }`}
+                      >
+                        <img src={src} alt={lbl} className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                        <span className="relative z-10 px-2.5 py-1.5 block text-[11px] font-black text-white mt-6 truncate">{lbl}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 {/* Live Hero Cover Preview */}
                 <div className="space-y-1.5">

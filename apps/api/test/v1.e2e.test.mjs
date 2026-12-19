@@ -791,3 +791,40 @@ test('v1: admin can upload/update, delete, and reset website hero background cov
     assert.equal(rst.data.resolvedUrl, '/assets/stadium-hero.jpg');
   }
 });
+
+test('v1: admin can record, update, list, and delete Income & Expense (ចំណូល/ចំណាយ) transactions', async () => {
+  const adminCookie = await login('vothanarern@gmail.com', 'Nha@016555637');
+
+  const inc = await req('/api/v1/admin/finance', {
+    method: 'POST',
+    cookie: adminCookie,
+    body: { kind: 'INCOME', category: 'Sponsorship', title: 'Banner Sponsor', amountCents: 15000, paymentMethod: 'KHQR', txDate: '2026-12-19', note: 'Pitch A banner' }
+  });
+  assert.equal(inc.status, 201);
+  const incId = inc.data.transaction.id;
+
+  const exp = await req('/api/v1/admin/finance', {
+    method: 'POST',
+    cookie: adminCookie,
+    body: { kind: 'EXPENSE', category: 'Electricity & Floodlights', title: 'Monthly Power', amountCents: 4500, paymentMethod: 'Cash', txDate: '2026-12-19' }
+  });
+  assert.equal(exp.status, 201);
+  const expId = exp.data.transaction.id;
+
+  const upd = await req(`/api/v1/admin/finance/${expId}`, {
+    method: 'PATCH',
+    cookie: adminCookie,
+    body: { amountCents: 5000, note: 'Updated power bill' }
+  });
+  assert.equal(upd.status, 200);
+  assert.equal(upd.data.transaction.amount_cents, 5000);
+
+  const list = await req('/api/v1/admin/finance', { cookie: adminCookie });
+  assert.equal(list.status, 200);
+  assert.ok(list.data.summary.totalIncomeCents >= 15000);
+  assert.ok(list.data.summary.totalExpenseCents >= 5000);
+  assert.equal(list.data.transactions[0].id, expId);
+
+  assert.equal((await req(`/api/v1/admin/finance/${incId}`, { method: 'DELETE', cookie: adminCookie })).status, 200);
+  assert.equal((await req(`/api/v1/admin/finance/${expId}`, { method: 'DELETE', cookie: adminCookie })).status, 200);
+});
