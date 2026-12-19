@@ -249,10 +249,10 @@ export function Layout({ children }) {
               </Link>
             ) : (
               <div className="flex items-center gap-1.5">
-                <Link to="/login" className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-slate-200 hover:text-white border border-white/15 hover:border-white/35 whitespace-nowrap transition">
+                <Link to="/login" className="px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-200 hover:text-white border border-white/15 hover:border-white/35 whitespace-nowrap transition">
                   {t('Sign in')}
                 </Link>
-                <Link to="/register" className="hidden sm:inline-block px-4 py-1.5 rounded-full text-sm font-black bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950 whitespace-nowrap shadow-glow transition">
+                <Link to="/register" className="hidden sm:inline-block px-4 py-2 rounded-full text-sm font-black bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 text-slate-950 whitespace-nowrap shadow-glow transition">
                   {t('Join')}
                 </Link>
               </div>

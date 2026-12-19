@@ -61,6 +61,8 @@
   html[lang='km'] span,
   html[lang='km'] a {
     font-family: 'Khmer OS Siemreap', 'Siemreap', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-weight: 400;
+    line-height: 1.7;
   }
 
   body {
