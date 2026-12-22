@@ -381,17 +381,17 @@ export function CartPage() {
             </button>
           </form>
         </div>
-
-        <BakongPayModal
-          open={qrModalOpen}
-          amountCents={cart.totalCents}
-          reference="SHOP"
-          busy={busy}
-          confirmLabel={`${t('Confirm & Place Order')} · ${money(cart.totalCents)}`}
-          onClose={() => setQrModalOpen(false)}
-          onConfirm={submitOrder}
-        />
       )}
+
+      <BakongPayModal
+        open={qrModalOpen}
+        amountCents={cart?.totalCents || 0}
+        reference="SHOP"
+        busy={busy}
+        confirmLabel={`${t('Confirm & Place Order')} · ${money(cart?.totalCents || 0)}`}
+        onClose={() => setQrModalOpen(false)}
+        onConfirm={submitOrder}
+      />
 
       {/* Quick Add More Store Gear */}
       {recommended.length > 0 && (
