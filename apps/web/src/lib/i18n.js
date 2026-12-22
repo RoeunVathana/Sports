@@ -462,7 +462,10 @@ export const km = {
   'Custom Team Name': 'បញ្ចូលឈ្មោះក្រុមផ្ទាល់',
   'Score': 'ពិន្ទុ',
   'Match Time / Label': 'ម៉ោងប្រកួត / ស្លាក',
-  'Pitch': 'ទីលាន'
+  'Pitch': 'ទីលាន',
+  'Pick Pitch & Date': 'ជ្រើសរើសទីលាន និងថ្ងៃ',
+  'Slot & Bakong Pay': 'ជ្រើសម៉ោង និងបង់ Bakong',
+  'QR Pass Ready': 'ទទួលបានកាត QR'
 };
 
 export function createTranslator(lang) {

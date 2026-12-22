@@ -68,6 +68,14 @@ export function DashboardPage() {
     try { return localStorage.getItem('sunny_pos_khqr_img') || ''; } catch { return ''; }
   });
   const [qrImgErr, setQrImgErr] = useState(false);
+  const [bakongInfo, setBakongInfo] = useState(null);
+  const [bakongPayload, setBakongPayload] = useState('');
+
+  useEffect(() => {
+    api('/api/v1/bakong/config')
+      .then((res) => { if (res?.bakong) setBakongInfo(res.bakong); })
+      .catch(() => {});
+  }, []);
 
   const handleUploadKhqr = (e) => {
     const file = e.target.files?.[0];
@@ -210,8 +218,21 @@ export function DashboardPage() {
   const grandTotal = Math.max(0, rawSubtotal - discountCents);
   const totalQtyCount = ticketItems.reduce((sum, i) => sum + i.qty, 0) + (selectedSlot ? 1 : 0);
 
-  const khqrPayload = `KHQR|SUNNY SPORT CLUB|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
-  const khqrSrc = customKhqr || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
+  useEffect(() => {
+    let active = true;
+    api('/api/v1/bakong/qr', { method: 'POST', body: { amountCents: grandTotal, reference: 'POS' } })
+      .then((res) => {
+        if (!active) return;
+        if (res?.bakong) setBakongInfo(res.bakong);
+        if (res?.payload) setBakongPayload(res.payload);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [grandTotal]);
+
+  const effectiveKhqrImg = customKhqr || bakongInfo?.qrImage || '';
+  const khqrPayload = bakongPayload || `KHQR|${bakongInfo?.merchantName || 'SUNNY SPORT CLUB'}|STADIUM 9V9|USD:${(grandTotal / 100).toFixed(2)}|KHR:${Math.round((grandTotal / 100) * KHR_RATE)}`;
+  const khqrSrc = effectiveKhqrImg || `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(khqrPayload)}`;
 
   const tenderedRaw = Number(cashTendered) || 0;
   const tenderedCents = cashCurrency === 'KHR'
@@ -1153,7 +1174,9 @@ export function DashboardPage() {
 
               <div className="px-5 py-3 border-b-2 border-dashed border-slate-200 flex items-end justify-between">
                 <div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sunny Sport Club · Stadium 9v9</div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    {bakongInfo?.merchantName || 'Sunny Sport Club · Stadium 9v9'}{bakongInfo?.accountId ? ` · ${bakongInfo.accountId}` : ''}
+                  </div>
                   <div className="text-3xl font-black text-slate-950 tabular leading-none mt-1">{money(grandTotal)}</div>
                 </div>
                 <div className="text-right">

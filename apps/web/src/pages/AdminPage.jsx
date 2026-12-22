@@ -586,6 +586,28 @@ export function AdminPage() {
               </div>
             </section>
 
+            {/* Quick Command Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                ['/dashboard', t('POS Register'), '💳', 'from-emerald-500/20 to-teal-500/10 border-emerald-400/30 text-emerald-300'],
+                ['/admin/live-ops', t('Live Ops'), '📡', 'from-rose-500/20 to-orange-500/10 border-rose-400/30 text-rose-300'],
+                ['/admin/bakong', t('Bakong KHQR'), '📱', 'from-red-500/20 to-pink-500/10 border-red-400/30 text-red-300'],
+                ['/admin/alerts', t('Alert Settings'), '🔔', 'from-sky-500/20 to-indigo-500/10 border-sky-400/30 text-sky-300']
+              ].map(([to, lbl, icon, tone]) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br ${tone} border hover:-translate-y-0.5 transition flex items-center justify-between gap-2 shadow-card`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-xl shrink-0">{icon}</span>
+                    <span className="font-black text-xs sm:text-sm text-white truncate">{lbl}</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 shrink-0 opacity-80" />
+                </Link>
+              ))}
+            </div>
+
             {/* Tabbed Matches & Bookings Broadcast Feed */}
             <section className="rounded-3xl bg-[#0d1322] border border-slate-800/80 overflow-hidden shadow-xl">
               <div className="p-4 border-b border-slate-800/80 flex items-center justify-between flex-wrap gap-3">

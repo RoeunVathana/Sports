@@ -232,6 +232,37 @@ export function StadiumPage() {
         </section>
       )}
 
+      {/* Visual 3-Step Booking Progress Bar */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl bg-[#0d1629] border border-slate-800/80">
+        {[
+          [1, t('Pick Pitch & Date')],
+          [2, t('Slot & Bakong Pay')],
+          [3, t('QR Pass Ready')]
+        ].map(([num, label]) => {
+          const done = step > num;
+          const active = step === num;
+          return (
+            <div
+              key={num}
+              className={`flex items-center gap-2 sm:gap-2.5 px-3 py-2 rounded-xl border transition ${
+                active
+                  ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
+                  : done
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    : 'bg-slate-900/50 border-white/[0.06] text-slate-400'
+              }`}
+            >
+              <span className={`w-6 h-6 rounded-full text-xs font-black grid place-items-center shrink-0 ${
+                active || done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+              }`}>
+                {done ? '✓' : num}
+              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold truncate">{label}</span>
+            </div>
+          );
+        })}
+      </div>
+
       {/* 3-Step Booking Progress */}
       <div className="grid sm:grid-cols-3 gap-3">
         {[[1, 'Select Field & Date'], [2, '10-Min Hold & Gear'], [3, 'Pay & Get QR Pass']].map(([n, lbl]) => (
