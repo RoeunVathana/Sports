@@ -162,3 +162,66 @@ export function BakongQrCard({ amountCents = 0, reference = '', previewSettings 
     </>
   );
 }
+
+export function BakongPayModal({
+  open,
+  amountCents = 0,
+  reference = '',
+  onClose,
+  onConfirm,
+  confirmLabel = 'Confirm Payment',
+  busy = false
+}) {
+  const { t } = useApp();
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-backdrop"
+      onClick={() => !busy && onClose?.()}
+    >
+      <div
+        className="w-full max-w-sm space-y-3 my-auto animate-modal-pop"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-black uppercase tracking-wider text-rose-300">
+            {t('Bakong KHQR')}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white grid place-items-center transition"
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <BakongQrCard amountCents={amountCents} reference={reference} />
+
+        <div className="flex gap-2.5 pt-1">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="flex-1 py-3 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition"
+          >
+            {t('Cancel')}
+          </button>
+          {onConfirm && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onConfirm}
+              className="flex-[1.5] py-3 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 hover:brightness-110 text-slate-950 font-black text-sm shadow-glow disabled:opacity-50 transition"
+            >
+              {busy ? t('Saving…') : confirmLabel}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

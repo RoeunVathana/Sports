@@ -6,7 +6,7 @@ import { api, money, hourLabel, isoDate, fmtDate } from '../lib/api.js';
 import { printReceipt } from '../lib/print.js';
 import { MiniPitch } from '../components/MiniPitch.jsx';
 import { isImageSrc } from '../components/ImagePicker.jsx';
-import { BakongQrCard } from '../components/BakongQrCard.jsx';
+import { BakongPayModal } from '../components/BakongQrCard.jsx';
 
 export function StadiumPage() {
   const { me, cart, setCart, addToast, t } = useApp();
@@ -18,6 +18,7 @@ export function StadiumPage() {
   const [slots, setSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [payMethod, setPayMethod] = useState('bakong'); // 'bakong' | 'cash'
+  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [hours, setHours] = useState(1);
   const [note, setNote] = useState('');
   const [paymentMode, setPaymentMode] = useState('FULL');
@@ -554,7 +555,13 @@ export function StadiumPage() {
                 </button>
               </div>
               {payMethod === 'bakong' && (
-                <BakongQrCard amountCents={dueNow} reference={`PITCH-${selectedPitch?.id || 1}`} compact />
+                <button
+                  type="button"
+                  onClick={() => setQrModalOpen(true)}
+                  className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 font-extrabold text-xs transition"
+                >
+                  📱 {t('Show Bakong KHQR')} · {money(dueNow)}
+                </button>
               )}
             </div>
           )}
@@ -565,12 +572,32 @@ export function StadiumPage() {
                 {t('Lock Slot Hold (10 Minutes)')}
               </button>
             )}
-            <button disabled={!selectedSlot || submitting} onClick={confirmBooking} className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-slate-950 font-extrabold shadow-glow disabled:opacity-45 transition">
+            <button
+              disabled={!selectedSlot || submitting}
+              onClick={() => {
+                if (payMethod === 'bakong') setQrModalOpen(true);
+                else confirmBooking();
+              }}
+              className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-slate-950 font-extrabold shadow-glow disabled:opacity-45 transition"
+            >
               {submitting ? 'Processing KHQR…' : selectedSlot ? `Pay ${money(dueNow)} & Generate QR Pass` : 'Select a time slot'}
             </button>
           </div>
         </aside>
       </div>
+
+      <BakongPayModal
+        open={qrModalOpen}
+        amountCents={dueNow}
+        reference={`PITCH-${selectedPitch?.id || 1}`}
+        busy={submitting}
+        confirmLabel={`${t('Confirm Payment')} · ${money(dueNow)}`}
+        onClose={() => setQrModalOpen(false)}
+        onConfirm={async () => {
+          setQrModalOpen(false);
+          await confirmBooking();
+        }}
+      />
 
       {/* QR Booking Pass Confirmation Modal */}
       {confirmation && (

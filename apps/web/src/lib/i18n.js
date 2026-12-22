@@ -465,7 +465,11 @@ export const km = {
   'Pitch': 'ទីលាន',
   'Pick Pitch & Date': 'ជ្រើសរើសទីលាន និងថ្ងៃ',
   'Slot & Bakong Pay': 'ជ្រើសម៉ោង និងបង់ Bakong',
-  'QR Pass Ready': 'ទទួលបានកាត QR'
+  'QR Pass Ready': 'ទទួលបានកាត QR',
+  'Show Bakong KHQR': 'បង្ហាញ QR បង់ប្រាក់ Bakong',
+  'Pay with Bakong KHQR': 'បង់ប្រាក់តាម Bakong KHQR',
+  'Confirm & Place Order': 'បញ្ជាក់ និងបញ្ជាទិញ',
+  'Confirm Payment': 'បញ្ជាក់ការបង់ប្រាក់'
 };
 
 export function createTranslator(lang) {

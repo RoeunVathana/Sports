@@ -6,7 +6,7 @@ import { api, money, fmtDate } from '../lib/api.js';
 import { printReceipt } from '../lib/print.js';
 import { PaginatedSection } from '../components/Pagination.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
-import { BakongQrCard } from '../components/BakongQrCard.jsx';
+import { BakongPayModal } from '../components/BakongQrCard.jsx';
 
 export function ShopPage() {
   const { me, cart, setCart, addToast, t } = useApp();
@@ -94,7 +94,8 @@ export function CartPage() {
   const { me, cart, setCart, addToast, t } = useApp();
   const navigate = useNavigate();
   const [fulfillment, setFulfillment] = useState('pickup');
-  const [payMethod, setPayMethod] = useState('bakong'); // 'bakong' | 'cash' // 'pickup' | 'delivery'
+  const [payMethod, setPayMethod] = useState('bakong'); // 'bakong' | 'cash'
+  const [qrModalOpen, setQrModalOpen] = useState(false); // 'pickup' | 'delivery'
   const [contactName, setContactName] = useState(me?.displayName || '');
   const [contactPhone, setContactPhone] = useState(me?.phone || '');
   const [address, setAddress] = useState('Pickup at Sunny Stadium 9v9 Reception');
@@ -125,11 +126,11 @@ export function CartPage() {
     } catch (err) { addToast(err.message, 'error'); }
   };
 
-  const checkout = async (e) => {
-    e.preventDefault();
+  const submitOrder = async () => {
     setBusy(true);
     try {
       const res = await api('/api/orders', { method: 'POST', body: { contactName, contactPhone, address, note } });
+      setQrModalOpen(false);
       setCart({ items: [], count: 0, subtotalCents: 0, discountCents: 0, totalCents: 0 });
       addToast(`Store Order #${res.order.id} placed!`, 'success');
       navigate('/orders');
@@ -138,6 +139,15 @@ export function CartPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const checkout = async (e) => {
+    e.preventDefault();
+    if (payMethod === 'bakong') {
+      setQrModalOpen(true);
+      return;
+    }
+    await submitOrder();
   };
 
   if (!me) {
@@ -352,7 +362,13 @@ export function CartPage() {
                 </button>
               </div>
               {payMethod === 'bakong' && (
-                <BakongQrCard amountCents={cart.totalCents} reference="SHOP" compact />
+                <button
+                  type="button"
+                  onClick={() => setQrModalOpen(true)}
+                  className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 font-extrabold text-xs transition"
+                >
+                  📱 {t('Show Bakong KHQR')} · {money(cart.totalCents)}
+                </button>
               )}
             </div>
 
@@ -361,10 +377,20 @@ export function CartPage() {
               type="submit"
               className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:brightness-110 text-slate-950 font-black text-sm shadow-glow transition disabled:opacity-50"
             >
-              {busy ? 'Placing store order…' : `Place Store Order · ${money(cart.totalCents)}`}
+              {busy ? 'Placing store order…' : payMethod === 'bakong' ? `${t('Pay with Bakong KHQR')} · ${money(cart.totalCents)}` : `Place Store Order · ${money(cart.totalCents)}`}
             </button>
           </form>
         </div>
+
+        <BakongPayModal
+          open={qrModalOpen}
+          amountCents={cart.totalCents}
+          reference="SHOP"
+          busy={busy}
+          confirmLabel={`${t('Confirm & Place Order')} · ${money(cart.totalCents)}`}
+          onClose={() => setQrModalOpen(false)}
+          onConfirm={submitOrder}
+        />
       )}
 
       {/* Quick Add More Store Gear */}
