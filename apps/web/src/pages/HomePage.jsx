@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { MiniPitch } from '../components/MiniPitch.jsx';
 import { FriendlyResultsSection } from '../components/FriendlyResultsSection.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
+import { MediaThumb } from '../components/ImagePicker.jsx';
 
 export function HomePage() {
   const { me, setCart, addToast, t, heroCoverUrl } = useApp();
@@ -14,19 +15,22 @@ export function HomePage() {
   const [pitches, setPitches] = useState([]);
   const [activePitchIdx, setActivePitchIdx] = useState(0);
   const [slots, setSlots] = useState([]);
+  const [liveMatch, setLiveMatch] = useState(null);
   const [query, setQuery] = useState('');
   const [quickOpen, setQuickOpen] = useState(false);
   const today = isoDate();
 
   useEffect(() => {
     (async () => {
-      const [pRes, pitchRes] = await Promise.all([
+      const [pRes, pitchRes, lmRes] = await Promise.all([
         api('/api/products').catch(() => ({ products: [] })),
-        api('/api/pitches').catch(() => ({ pitches: [] }))
+        api('/api/pitches').catch(() => ({ pitches: [] })),
+        api('/api/v1/live-match').catch(() => ({ liveMatch: null }))
       ]);
       setProducts((pRes.products || []).slice(0, 4));
       const pitchList = pitchRes.pitches || [];
       setPitches(pitchList);
+      setLiveMatch(lmRes.liveMatch || null);
 
       if (pitchList[0]) {
         const sRes = await api(`/api/pitches/${pitchList[0].id}/slots?date=${today}`).catch(() => ({ slots: [] }));
@@ -217,6 +221,48 @@ export function HomePage() {
           <MiniPitch label={pitches[0]?.name || 'Sunny Stadium 9v9'} kind={pitches[0]?.kind || '9v9'} image={pitches[0]?.image || ''} panorama360={pitches[0]?.panorama360 || ''} />
         </aside>
       </section>
+
+      {/* Live Playing Now Broadcast Strip (Any Team vs Any Team) */}
+      {liveMatch && (
+        <section className="glass-panel rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4 border-emerald-500/25">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-red-600/90 text-white shadow">
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+              {liveMatch.status === 'LIVE' ? t('Playing Now') : liveMatch.status === 'UPCOMING' ? t('Next Match') : 'FT'}
+            </span>
+            <span className="text-xs font-bold text-slate-300 hidden sm:inline">{liveMatch.pitchName}</span>
+          </div>
+
+          <div className="flex items-center justify-center gap-3 sm:gap-5 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-[#070f1e] border border-emerald-400/40 p-1 grid place-items-center overflow-hidden shrink-0">
+                <MediaThumb value={liveMatch.homeTeamLogo} fallback="⚽" className="w-full h-full object-cover rounded-lg" />
+              </div>
+              <span className="font-black text-sm sm:text-base text-white">{liveMatch.homeTeamName}</span>
+            </div>
+
+            <div className="px-4 py-1.5 rounded-2xl bg-[#060c18] border border-white/10 flex items-center gap-3 shadow-inner">
+              <span className="text-xl sm:text-2xl font-black text-emerald-400 tabular">{liveMatch.homeScore}</span>
+              <span className="text-[11px] font-extrabold text-slate-400 uppercase">{liveMatch.timeLabel}</span>
+              <span className="text-xl sm:text-2xl font-black text-indigo-400 tabular">{liveMatch.awayScore}</span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="font-black text-sm sm:text-base text-white">{liveMatch.awayTeamName}</span>
+              <div className="w-10 h-10 rounded-xl bg-[#070f1e] border border-indigo-400/40 p-1 grid place-items-center overflow-hidden shrink-0">
+                <MediaThumb value={liveMatch.awayTeamLogo} fallback="🛡️" className="w-full h-full object-cover rounded-lg" />
+              </div>
+            </div>
+          </div>
+
+          <Link
+            to="/stadium"
+            className="px-4 py-2 rounded-full bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-400/35 text-xs font-extrabold whitespace-nowrap transition shrink-0"
+          >
+            {t('Book Pitch →')}
+          </Link>
+        </section>
+      )}
 
       {/* Full-Width Interactive 2D · 3D · 360° Stadium Tour Showcase */}
       <section className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-[#0b1528] via-[#091220] to-[#061813] p-5 sm:p-7 shadow-2xl space-y-5">

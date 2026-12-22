@@ -174,7 +174,8 @@ export function Layout({ children }) {
   return (
     <div className="min-h-[100dvh] flex flex-col">
       {/* Sleek Glass Header with Pill Navigation */}
-      <header className="sticky top-0 z-40 bg-[#050a14]/88 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_6px_30px_rgba(0,0,0,0.4)]">
+      <header className="sticky top-0 z-40 bg-[#050a14]/82 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+        <div className="h-[2px] w-full bg-gradient-to-r from-emerald-500/80 via-sky-400/70 to-indigo-500/80" />
         <div className="w-full max-w-[1800px] mx-auto px-3 sm:px-5 lg:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
           <Link to="/" className="flex items-center gap-2.5 font-black text-base sm:text-lg tracking-tight shrink-0 group">
             <img src="/icons/club-logo.png" alt="Sunny Sport Club" className="w-9 h-9 rounded-xl shadow-glow shrink-0 group-hover:scale-105 transition" />
