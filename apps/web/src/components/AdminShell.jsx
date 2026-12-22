@@ -153,7 +153,8 @@ export function AdminShell({ children, search = '', onSearchChange }) {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Bar + Mobile/iPad Sub-Navbar */}
-        <header className="sticky top-0 z-30 bg-[#070c19]/92 backdrop-blur-2xl border-b border-white/[0.08] shadow-lg">
+        <header className="sticky top-0 z-30 bg-[#070c19]/86 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+          <div className="h-[2px] w-full bg-gradient-to-r from-indigo-500/85 via-sky-400/75 to-emerald-400/85" />
           <div className="h-14 sm:h-16 px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 flex-1 min-w-0 max-w-md">
               <button onClick={() => setMobileNav(true)} className="lg:hidden w-9 h-9 rounded-xl bg-white/[0.07] border border-white/10 hover:border-emerald-400/50 grid place-items-center shrink-0 active:scale-95 transition">

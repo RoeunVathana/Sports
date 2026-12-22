@@ -179,15 +179,22 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-1">
-            <Link to="/stadium" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-slate-950 font-extrabold text-base shadow-glow hover:brightness-110 transition">
+            <Link to="/stadium" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 text-slate-950 font-extrabold text-base shadow-glow hover:brightness-110 hover:-translate-y-0.5 transition">
               {t('Book Now')} <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/schedule" className="px-6 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-slate-700 font-bold text-base transition">
+            <Link to="/schedule" className="px-6 py-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] backdrop-blur-md border border-white/15 font-bold text-base hover:-translate-y-0.5 transition">
               {t('Schedule')}
             </Link>
-            <Link to="/shop" className="px-6 py-3 rounded-full bg-gradient-to-r from-[#ff6b2c] to-orange-600 text-white font-extrabold text-base transition hover:brightness-110">
+            <Link to="/shop" className="px-6 py-3 rounded-full bg-gradient-to-r from-[#ff6b2c] to-orange-500 text-white font-extrabold text-base shadow-lg shadow-orange-600/25 hover:brightness-110 hover:-translate-y-0.5 transition">
               {t('Sports Shop')}
             </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-bold text-slate-200">
+            <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10">⚡ FIFA 9v9 Turf</span>
+            <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10">📱 Bakong KHQR</span>
+            <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10">🧭 360° Arena Tour</span>
+            <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10">🎟️ Instant QR Pass</span>
           </div>
         </div>
 
