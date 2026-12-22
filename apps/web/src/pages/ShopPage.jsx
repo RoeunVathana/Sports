@@ -432,7 +432,7 @@ export function CartPage() {
 }
 
 export function OrdersPage() {
-  const { me } = useApp();
+  const { me, t } = useApp();
   const [orders, setOrders] = useState([]);
   useEffect(() => {
     if (me) api('/api/orders').then((d) => setOrders(d.orders || [])).catch(() => {});
